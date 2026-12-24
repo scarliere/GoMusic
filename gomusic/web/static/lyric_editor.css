@@ -1,0 +1,25 @@
+.edit-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+.edit-row input{min-width:0}
+.row-actions{flex-wrap:wrap}
+@media(max-width:900px){.edit-row{grid-template-columns:minmax(0,1fr)}}
+#lyric-editor{width:min(610px,95vw);max-height:94vh;overflow:auto;padding:22px;color:white;background:var(--panel);border:1px solid #40474c;border-radius:18px}
+#lyric-editor::backdrop{background:#030508d9}
+#lyric-editor h2{font-size:22px;margin:10px 0;overflow-wrap:anywhere}
+#lyric-editor p{font-size:14px;color:#b5bec6;margin:6px 0}
+#lyric-editor .lyric-bar,#lyric-search,.lyric-steps{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#lyric-editor [hidden]{display:none}
+#lyric-editor button,#lyric-editor select,#lyric-query{border:1px solid #49535a;color:white;background:#101419;border-radius:9px;font:inherit;padding:10px;min-width:0}
+#lyric-editor button:hover:enabled{border-color:var(--green)}
+#lyric-editor button:disabled{opacity:.6;cursor:default}
+#lyric-editor label{display:grid;gap:6px;min-width:0;font-size:14px;margin:12px 0}
+#lyric-editor select,#lyric-query,#lyric-scrub{width:100%;accent-color:var(--green)}
+#lyric-search label{flex:1 1 200px}
+#lyric-search button{align-self:flex-end;margin-bottom:12px}
+#lyric-editor .lyric-preview{border-radius:12px;padding:16px;background:#0c1614;text-align:center;margin:12px 0;overflow-wrap:anywhere}
+.lyric-preview>*{min-height:1.3em;display:block}
+#lyric-line{font-size:21px}
+#lyric-offset,#lyric-line,#lyric-editor .lyric-bar strong{color:var(--green)}
+#lyric-timing{min-width:0;margin:14px 0;padding:10px;border:1px solid #394247;border-radius:10px}
+#lyric-editor .lyric-steps button{flex:1;white-space:nowrap;font-size:13px}
+#lyric-editor #lyric-save{background:var(--green);color:#07130f;width:100%;font-weight:700}
+#lyric-editor #lyric-notice{color:#d9f5e7}

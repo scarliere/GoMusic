@@ -1,0 +1,29 @@
+<dialog id="display" aria-label="Now playing">
+  <div class="display-bar">
+    <strong data-room-name>{{ room_name }}</strong>
+    <span id="display-dj"></span>
+    <button type="button" id="close-display" autofocus>Exit fullscreen</button>
+  </div>
+  <div class="display-stage">
+    <track-art id="display-cover" large></track-art>
+    <div class="display-details">
+      <p id="display-status" role="status"></p>
+      <h2 id="display-title"></h2>
+      <p id="display-artist"></p>
+      <div data-lyric hidden></div>
+      <progress id="display-progress" aria-label="Song position" max="1" value="0"></progress>
+      <div class="display-times"><span id="display-time"></span><span id="display-duration"></span></div>
+    </div>
+  </div>
+  <div class="display-bottom">
+    <div class="display-upcoming">
+      <h3>Up next</h3>
+      <ol id="display-queue"></ol>
+      <p id="display-empty"></p>
+    </div>
+    <figure id="display-invite" hidden>
+      <img id="display-qr" alt="Scan to join this room">
+      <figcaption>Scan to join</figcaption>
+    </figure>
+  </div>
+</dialog>

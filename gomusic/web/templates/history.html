@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Listening history · GoMusic</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='app.css',v='lyrics1') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='history.css',v='stats1') }}">
+</head>
+<body>
+  {% from '_sidebar.html' import sidebar %}{{ sidebar('history', false, show_admin) }}
+  {% include '_history_panel.html' %}
+  <script src="{{ url_for('static',filename='artwork.js',v='15.0') }}"></script>
+  <script src="{{ url_for('static',filename='tool_nav.js',v='15.0') }}"></script>
+  <script src="{{ url_for('static',filename='history.js',v='stats1') }}"></script>
+</body>
+</html>

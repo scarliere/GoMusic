@@ -1,0 +1,18 @@
+#host-audio{display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}
+#host-audio[hidden]{display:none}
+#host-audio p,#host-audio h3{margin:0}
+#host-audio p{font-size:14px;color:var(--muted);line-height:1.45}
+#host-audio p:empty{display:none}
+#host-audio select{width:100%;min-width:0;padding:10px;background:#0d0f13;color:white;border:1px solid #454a55;border-radius:8px;font:inherit}
+.host-actions{display:flex;flex-wrap:wrap;gap:8px}
+.host-actions button{border:1px solid var(--green);background:transparent;color:white;border-radius:20px;padding:10px 12px;cursor:pointer}
+.host-actions button:disabled{opacity:.5;cursor:default}
+.name-card:has(#host-audio){max-height:92vh;max-height:92dvh;overflow:auto}
+.name-card #host-audio{border-top:1px solid var(--line);padding:16px 0}
+
+.name-card:has(#first-run){max-height:92vh;overflow:auto}
+#first-run{display:grid;gap:10px;overflow-wrap:anywhere;min-width:0}
+#first-run h3,#first-run p{margin:0}
+#first-run code{display:block;color:white}
+#first-run input{min-width:0;width:100%}
+#setup-error{color:#ffaba9}

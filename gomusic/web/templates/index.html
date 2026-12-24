@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ room_name }}</title><link rel="stylesheet" href="{{ url_for('static', filename='app.css',v='lyrics1') }}">
+  <style>.add-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.add-actions #action-status{width:100%;text-align:right;font-size:12px;color:var(--green);min-height:18px}.primary:disabled{opacity:.55;cursor:wait}.track.just-added{background:#183c2d;outline:2px solid var(--green);animation:added-pulse 1.2s ease-out}@keyframes added-pulse{from{transform:scale(1.015)}to{transform:scale(1)}}.identity-name-row{display:flex;align-items:center;gap:8px;min-width:0}.identity-name-row strong{overflow:hidden;text-overflow:ellipsis}.identity-name-row button{border:1px solid #454a55;background:transparent;color:var(--muted);border-radius:14px;padding:3px 8px;font-size:11px;cursor:pointer}.identity-name-row button:hover{color:white;border-color:var(--green)}.name-modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(3,5,7,.82);backdrop-filter:blur(8px);padding:20px}.name-modal[hidden]{display:none}.name-card{width:min(440px,100%);background:#181b20;border:1px solid var(--line);border-radius:18px;padding:30px;box-shadow:0 30px 90px #000}.name-card h2{font-size:30px;margin:8px 0}.name-card p{color:var(--muted);margin-bottom:22px}.name-card form{display:grid;gap:12px}.name-card input{width:100%;background:#0d0f13;border:1px solid #3d424d;border-radius:10px;color:white;font:inherit;padding:14px}.name-actions{display:flex;justify-content:flex-end;gap:8px}.name-actions .secondary{border:1px solid #454a55;background:transparent;color:white;border-radius:24px;padding:13px 20px;cursor:pointer}.ownership{display:flex;align-items:center;gap:10px;margin:0 0 20px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted)}.ownership.master{border-color:var(--green);background:#123024;color:white}.ownership-dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}.ownership.master .ownership-dot{background:var(--green);box-shadow:0 0 12px var(--green)}.slave-only{opacity:.45}.random-fill{display:flex;align-items:center;gap:8px;margin:0 0 14px;padding:12px;background:var(--panel);border-radius:10px}.random-fill[hidden]{display:none}.random-fill input{width:54px;background:#0d0f13;border:1px solid var(--line);border-radius:7px;color:white;padding:8px;text-align:center}.random-fill button{flex:1;border:1px solid #454a55;background:transparent;color:white;border-radius:20px;padding:8px;cursor:pointer}.random-fill small{display:block;color:var(--muted)}.tools-layer{position:fixed;inset:0 0 92px;z-index:2;background:var(--bg)}.tools-layer[hidden]{display:none}.tools-layer iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}.library-controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.library-controls input{min-width:180px}.library-controls select{background:#191b21;border:1px solid var(--line);color:white;border-radius:18px;padding:9px 12px}@media(max-width:800px){.tools-layer{bottom:110px}.library-controls{width:100%;justify-content:stretch}.library-controls input{flex:1}.library-controls select{min-width:0}}</style>
+  <style>.prayer-banner{position:sticky;top:10px;z-index:2;display:flex;justify-content:space-between;gap:12px;margin:0 0 20px;padding:10px 16px;border:1px solid var(--line);border-radius:10px;background:rgba(21,23,29,.96);box-shadow:0 8px 24px rgba(0,0,0,.24);backdrop-filter:blur(10px);color:var(--muted)}.prayer-banner.locked{border-color:#d7aa48;background:rgba(51,39,16,.97);color:#fff}.prayer-banner.error{border-color:#8e4141}@media(max-width:800px){.prayer-banner{top:8px}}</style>
+  <style>.host-takeover{margin:0 0 20px;border:1px solid var(--green);border-radius:18px;background:transparent;color:white;padding:9px 14px;cursor:pointer}.host-takeover[hidden]{display:none}</style>
+  <style>#ownership .host-takeover{margin:0 0 0 auto}</style>
+  <style>.queue-item{grid-template-columns:24px 32px 1fr auto}.drag-handle{display:grid;place-items:center;width:24px;height:30px;padding:0;border:0;background:transparent;color:var(--muted);font-size:22px;line-height:1;cursor:grab;opacity:0;transition:opacity .12s,color .12s}.queue-item:hover .drag-handle,.drag-handle:focus{opacity:1;color:white}.queue-item.drag-chosen{background:#1d3028;box-shadow:0 0 0 1px var(--green)}.queue-item.drag-ghost{opacity:.35}.queue-item.dragging .drag-handle{cursor:grabbing}.queue-item.row-moved{animation:added-pulse 1.2s ease-out}#queue-reorder-status{min-height:18px;color:var(--muted);font-size:12px;margin-bottom:3px}@media(hover:none),(pointer:coarse){.drag-handle{display:none}.queue-item{grid-template-columns:32px 1fr auto;touch-action:pan-y}}</style>
+  <style>
+    .dj-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px;background:var(--panel);border-radius:12px;cursor:pointer}
+    .dj-row small{display:block;color:var(--muted);margin-top:4px}
+    .dj-row input{appearance:none;flex:none;width:46px;height:26px;padding:3px;border:0;border-radius:20px;background:#595f6a;cursor:pointer}
+    .dj-row input:before{content:"";display:block;width:20px;height:20px;border-radius:50%;background:white}
+    .dj-row input:checked{background:var(--green)}
+    .dj-row input:checked:before{transform:translateX(20px);background:#102419}
+    .dj-row input:focus-visible{outline:2px solid white;outline-offset:3px}
+    #resume-audio{margin:0 0 14px}
+  </style>
+  <link rel="stylesheet" href="{{ url_for('static',filename='history.css',v='stats1') }}">
+<link rel="stylesheet" href="/static/host_audio.css">{% if show_admin %}<link rel="stylesheet" href="/static/display.css?v=1">{% endif %}  <link rel="stylesheet" href="/static/selection.css">
+</head>
+<body class="player-shell">
+  {% from '_sidebar.html' import sidebar %}{{ sidebar('home', true, show_admin, true) }}
+  {% if show_admin %}{% include '_display.html' %}{% endif %}
+  <main id="player-view">
+    <header><div><p class="eyebrow"><span data-room-name>{{ room_name }}</span> · SHARED ON YOUR LAN</p><h1>Music, together.</h1><p>Everyone can discover a track and add it to the room.</p></div>
+      <div>{% if show_admin %}<button id="open-display" type="button" aria-haspopup="dialog">Fullscreen</button>{% endif %}<a class="primary tool-link" href="/add" data-tool-path="/add">＋ Add songs</a></div></header>
+    <div class="ownership" id="ownership" role="status" aria-live="polite"><span class="ownership-dot"></span><strong id="ownership-message">Joining the playback line…</strong><span id="bluetooth-message"></span><button class="host-takeover" id="reconnect-speaker" type="button" hidden>Reconnect speaker</button></div>
+    <button id="resume-audio" class="host-takeover" hidden>Resume audio on this device</button>
+    <section class="now"><track-art class="cover" id="cover" large></track-art><div class="now-copy"><small>NOW PLAYING</small><h2 id="now-title">Pick the first track</h2><p id="now-artist">The room is ready</p><div data-lyric hidden></div></div>
+      <button class="round" id="previous" aria-label="Previous song">‹</button><button class="play" id="play" aria-label="Play or pause">▶</button><button class="round" id="next" aria-label="Next song">›</button></section>
+    <div class="columns"><section><div class="section-head"><h2>Library</h2><button id="select-songs" aria-pressed="false">Select</button><div class="library-controls"><input id="search" type="search" aria-label="Search library" placeholder="Search songs or artists"><select id="library-sort" aria-label="Sort library by"><option value="alpha">Alphabetical</option><option value="date">Date added</option></select><select id="library-direction" aria-label="Sort direction"><option value="asc">Ascending</option><option value="desc">Descending</option></select></div></div>{% include "_selection.html" %}<div id="tracks" class="tracks" aria-busy="true">
+        {% for i in range(5) %}<div class="skeleton" aria-hidden="true"></div>{% endfor %}
+      </div>
+      <p id="library-status" role="status"></p>
+      <button type="button" class="add-more" id="more-tracks" hidden>Show more songs</button></section>
+      <section class="queue-panel"><div class="section-head"><h2>Up next</h2><span id="queue-count"></span></div>
+        <label class="dj-row"><span><strong>Auto DJ</strong><small>Requests play after the current song. Auto DJ resumes when the queue finishes.</small></span>
+          <input id="auto-dj" type="checkbox" role="switch" aria-label="Auto DJ" disabled>
+        </label>
+        <form class="random-fill" id="random-fill" hidden><input id="random-count" type="number" min="1" max="50" value="3" required aria-label="Number of random songs"><button type="submit">Add <span id="random-label-count">3</span> songs randomly</button></form><div id="random-status"></div><div id="queue-reorder-status" role="status" aria-live="polite"></div><div id="queue"></div></section></div>
+    <div class="prayer-banner" id="prayer-banner" role="status" aria-live="polite"><strong id="prayer-message">Loading prayer schedule...</strong><span id="prayer-countdown"></span></div>
+    <button class="host-takeover" id="assume-control" type="button" hidden>Assume control on host</button>
+  </main>
+  {% include '_history_panel.html' %}
+  <section class="tools-layer" id="tools-layer" hidden aria-label="GoMusic tools">
+    <div id="tool-wait" hidden>
+      <h1 id="tool-title"></h1>
+      <p id="tool-status" role="status">Loading…</p>
+      <button class="add-more" id="retry-tool" hidden>Retry</button>
+      {% for i in range(5) %}<div class="skeleton" aria-hidden="true"></div>{% endfor %}
+    </div>
+  </section>
+  <footer><div class="footer-track"><track-art class="mini-cover" id="footer-cover"></track-art><div><strong id="footer-title">Nothing playing</strong><small id="footer-artist">GoMusic</small></div></div>
+    <audio id="audio"></audio><span id="elapsed">0:00</span><input type="range" id="progress" aria-label="Song position" min="0" value="0"><span id="duration">0:00</span>
+    <span>🔊</span><input type="range" id="volume" aria-label="Volume" min="0" max="1" step=".05" value=".8"></footer>
+  <div class="name-modal" id="name-modal" hidden>
+    <div class="name-card"><span class="mark">G</span><h2 id="name-dialog-title">Welcome to GoMusic</h2><p id="name-dialog-copy">Choose the name everyone will see when you add songs to the room.</p>
+      <form id="name-form"><label for="name-input">Your name</label><input id="name-input" name="name" required minlength="1" maxlength="80" autocomplete="name" placeholder="e.g. Gerald" autofocus>
+        {% if admin_setup or audio_setup %}
+        <section id="first-run">
+          <h3>Set up this room</h3>
+          <p>Data folder <code>{{ room_path }}</code></p>
+          <p>Local player <code>http://127.0.0.1:{{ local_port }}/</code></p>
+          <p>Guest links {% for url in guest_urls %}<code>{{ url }}</code> {% else %}Unavailable on this connection. Use a LAN listener to invite guests.{% endfor %}</p>
+          {% if admin_setup %}
+          <label for="new-admin">Create an Admin password</label>
+          <input id="new-admin" type="password" data-token="{{ admin_setup }}" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="At least 8 characters">
+          <label for="repeat-admin">Repeat password</label>
+          <input id="repeat-admin" type="password" required maxlength="128" autocomplete="new-password">
+          <span role="alert" id="setup-error"></span>
+          {% endif %}
+          <p>Open Add music to upload an MP3, then queue it. Keep the main player tab open for sound. Check Prayer times for your Brunei district and pause duration.</p>
+        </section>
+        {% endif %}
+        {% if audio_setup %}{% include '_host_audio.html' %}{% endif %}
+        <div class="name-actions"><button class="secondary" id="name-cancel" type="button" hidden>Cancel</button><button class="primary" id="name-submit" type="submit">Join the room</button></div></form>
+    </div>
+  </div>
+  <script src="{{ url_for('static',filename='artwork.js',v='15.0') }}"></script>
+  <script src="{{ url_for('static', filename='socket.io.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='Sortable.min.js', v='1.15.7') }}"></script>
+  <script src="/static/output.js"></script>
+  <script>window.name='gomusic-player';</script>
+  <script src="{{ url_for('static',filename='navigation.js',v='15.2') }}"></script>
+  <script src="{{ url_for('static', filename='history.js',v='stats1') }}"></script>
+  <script src="/static/player-state.js?v=ownership2"></script>
+  <script src="/static/library.js?v=select1"></script>
+  <script src="/static/queue.js?v=display1"></script>
+  <script src="/static/auto-dj.js?v=display1"></script>
+  <script src="/static/devices.js?v=display1"></script>
+  <script src="/static/lyrics.js?v=3"></script>
+  <script src="/static/selection.js"></script>
+  <script src="/static/app.js?v=setup2"></script>
+  {% if show_admin %}<script src="/static/display.js?v=1"></script>{% endif %}
+{% if audio_setup %}<script src="/static/host_audio.js"></script>{% endif %}
+</body></html>

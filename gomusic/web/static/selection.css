@@ -1,0 +1,27 @@
+#select-songs,#selection-options button,#song-actions button,#song-dialog button {
+  border:1px solid var(--line);border-radius:22px;padding:10px 14px;background:var(--panel);color:inherit;cursor:pointer
+}
+#selection-options:not([hidden]),#song-actions:not([hidden]){display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+#song-actions{position:fixed;bottom:102px;left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;padding:9px 14px;background:#20252c;border:1px solid #535962;border-radius:20px;box-shadow:0 8px 24px #0008;z-index:1}
+#selected-count{margin-right:6px}
+#song-actions #queue-selected,#song-dialog #save-songs{background:var(--green);color:#101814;font-weight:bold}
+#song-actions button:disabled,#song-dialog button:disabled{opacity:.5;cursor:default}
+#selection-options:not([hidden])~#tracks{padding-bottom:90px}
+#selection-status:empty,#song-error:empty{display:none}
+#selection-status,#song-error{overflow-wrap:anywhere;margin:8px 0}
+#tracks label.track{cursor:pointer;grid-template-columns:42px minmax(0,1fr) auto}
+#tracks label:has(:checked){background:#153727}
+#tracks input[type=checkbox]{width:22px;height:22px;accent-color:var(--green)}
+#song-dialog{margin:auto;max-height:85dvh;width:min(94vw,510px);border:1px solid var(--line);border-radius:18px;background:var(--panel);color:white;padding:20px}
+#song-dialog::backdrop{background:#000a}
+#song-dialog label:not([hidden]){display:grid;gap:5px;margin:12px 0}
+#song-dialog input,#song-dialog select{width:100%;min-width:0;border-radius:10px;padding:10px;background:#111318;color:white;border:1px solid var(--line)}
+#song-preview{max-height:24vh;overflow:auto;padding-left:28px;overflow-wrap:anywhere}
+#song-preview li{padding:5px}
+#song-error,#delete-warning{color:#ffa69d}
+.columns .section-head{flex-wrap:wrap;gap:8px}
+@media(max-width:800px){
+  #song-actions{bottom:110px;justify-content:center}
+  #song-actions button,#selection-options button{padding:10px;font-size:13px}
+  #selection-options:not([hidden])~#tracks{padding-bottom:145px}
+}

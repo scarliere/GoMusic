@@ -1,0 +1,63 @@
+.download-panel {
+  margin: 22px 0 30px;
+  padding: 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.download-panel .section-head, .download-panel h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.download-panel h2 { margin: 0; }
+.downloader-version {
+  color: var(--green);
+  border: 1px solid currentColor;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+.section-head span, .muted { color: var(--muted); }
+#downloads { display: grid; gap: 10px; }
+.download-job {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(120px, .55fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  background: #191b21;
+  border-radius: 10px;
+}
+.download-job strong, .download-job small { display: block; }
+.download-job strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.download-job small { margin-top: 4px; color: var(--muted); text-transform: capitalize; }
+.download-job b { min-width: 40px; font-size: 13px; text-align: right; }
+.download-job a { color: var(--green); }
+[data-download-action] { border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+[data-download-action="retry"] { color: var(--green); }
+.progress { height: 7px; overflow: hidden; background: #30333b; border-radius: 999px; }
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  border-radius: inherit;
+  transition: width .2s ease;
+}
+.download-job.queued .progress span { width: 4px !important; opacity: .45; }
+.download-job.failed .progress span { background: #ff7b7b; }
+.video-card.already-downloaded { opacity: .68; }
+.video-card .video-copy strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.download.downloaded { color: var(--muted); cursor: not-allowed; white-space: nowrap; }
+@media (max-width: 700px) {
+  .download-job { grid-template-columns: 1fr auto; }
+  .download-job .progress { grid-column: 1 / -1; grid-row: 2; }
+}
+.download-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.download-error { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.download-error p { color: #ff9898; }
+.download-panel summary { color: var(--green); cursor: pointer; }
+#download-history { margin-top: 14px; overflow-wrap: anywhere; }
+#history-list { max-height: 16rem; overflow: auto; }
+#history-list p { padding: 8px 0; border-bottom: 1px solid var(--line); }

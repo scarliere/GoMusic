@@ -1,0 +1,13 @@
+# GoMusic agent instructions
+
+Use [Architecture](docs/ARCHITECTURE.md) for startup and storage, [Features](docs/FEATURES.md) to locate code and tests, and [Data flow](docs/DATA-FLOW.md) for HTTP and Socket.IO interactions. Update the affected guides in the same change whenever code changes the behavior, interfaces, paths or test coverage they describe.
+
+These instructions apply throughout this repository.
+
+1. **Before every task**, read [roadmap.md](roadmap.md). Check the current release, relevant milestones, product decisions and outstanding verification. Use the user's latest instructions to resolve changes in direction. A roadmap entry alone does not authorize implementation.
+2. **During work**, keep the relevant items current as scope, decisions or blockers change. For work outside the planned milestones, use the work log. Preserve unrelated plans and other contributors' changes.
+3. **Before finishing every task**, update [roadmap.md](roadmap.md) in the same change. Add a concise dated work-log entry covering the outcome, checks performed, limitations and remaining work. Include fixes, investigations, tests, documentation and planning. Record partial work as in progress or blocked. If the user requires read-only work, leave files untouched and report the pending update.
+4. **Verify the update** against the actual changes and test results. Check off only completed items. Separate local verification from live Mac, browser, Bluetooth and multi-device checks. Keep unfinished work visible. Report any inability to read or update the roadmap.
+5. For releases, follow [VERSIONING.md](release/VERSIONING.md) and keep the roadmap, version files, changelog and upgrade journal consistent. Keep detailed release notes in the changelog and journal.
+6. **Windows, macOS and Linux are required hosting platforms.** Consider all three for every change, including setup, upgrades, storage, playback, networking and service management. Keep shared code and UI platform-neutral. Detect optional native capabilities and give unsupported hosts a working fallback. Preserve existing data paths. For affected workflows, document the setup and checks for each platform and distinguish simulated tests from native verification in the roadmap.
+7. **Keep development isolated from production.** Develop in the Windows checkout at `C:\Projects\GoMusic` on `develop` or a topic branch. Use a fresh environment, port 5556, loopback by default, and a separate development data directory. Never use live music, credentials, databases or speakers for tests. Leave Mac production files and services untouched unless the user explicitly authorizes a deployment. Back up production and prepare rollback before an approved upgrade.

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Add music · GoMusic</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css',v='lyrics1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='add.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='downloads.css', v='5') }}">
+</head>
+<body>
+  {% from '_sidebar.html' import sidebar %}{{ sidebar('add', false, show_admin) }}
+  <main class="add-page">
+    <a class="back return-player tool-nav-link" href="/">← Back to player</a>
+    <p class="eyebrow">DISCOVER</p><h1>Add music</h1>
+    <p class="intro">Search YouTube for a song. Lyric videos are shown first when available.</p>
+    <form id="youtube-search" class="search-form">
+      <input id="youtube-query" required minlength="2" maxlength="150" autocomplete="off" placeholder="Song, artist, or album">
+      <button class="primary" type="submit">Search YouTube</button>
+    </form>
+    <div id="search-status" class="search-status" role="status" aria-live="polite"></div>
+    <section class="download-panel">
+      <div class="section-head">
+        <h2>Downloads <strong class="downloader-version">yt-dlp {{ yt_dlp_version }}</strong></h2>
+        <span>One at a time</span>
+      </div>
+      <div id="downloads"><div class="skeleton" aria-hidden="true"></div><div class="skeleton" aria-hidden="true"></div></div>
+      <details id="download-history">
+        <summary>Recent downloads</summary>
+        <div id="history-list"></div>
+      </details>
+    </section>
+    <section id="youtube-results" class="youtube-results"></section>
+    <section class="local-upload">
+      <div><h2>Already have the MP3?</h2><p>Upload one or more files directly to the library.</p></div>
+      <button class="secondary" id="upload-button">Choose MP3 files</button>
+      <input hidden type="file" id="file" accept="audio/mpeg,.mp3" multiple>
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='socket.io.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='tool_nav.js',v='15.0') }}"></script>
+  <script src="{{ url_for('static', filename='add.js',v='15.0') }}"></script>
+</body></html>

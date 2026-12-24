@@ -1,0 +1,6 @@
+const api=async(url,options)=>{const response=await fetch(url,options);const body=await response.json();if(!response.ok)throw new Error(body.error||'Request failed');return body};
+const status=document.querySelector('#status');
+async function load(){const settings=await api('/api/prayer-settings');document.querySelector('#enabled').checked=settings.enabled;document.querySelector('#district').value=settings.district;document.querySelector('#duration').value=settings.duration_minutes}
+document.querySelector('#prayer-form').onsubmit=async event=>{event.preventDefault();status.textContent='Saving...';try{await api('/api/prayer-settings',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:document.querySelector('#enabled').checked,district:document.querySelector('#district').value,duration_minutes:+document.querySelector('#duration').value})});status.textContent='Saved. Refresh after changing district.'}catch(error){status.textContent=error.message}};
+document.querySelector('#refresh').onclick=async()=>{status.textContent='Refreshing from MoRA...';try{const result=await api('/api/prayer-schedule/refresh',{method:'POST'});status.textContent=`Cached ${result.rows} prayer entries.`}catch(error){status.textContent=error.message}};
+load().catch(error=>status.textContent=error.message);

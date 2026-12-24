@@ -1,0 +1,20 @@
+    <details class="listening-stats" data-period="{{ period }}">
+      <summary>Listening statistics</summary>
+      <div></div>
+    </details>
+    {% for play in plays %}
+    <article class="song-row">
+      <div class="cover-line"><track-art data-cover-id="{{ play.track_id or '' }}" data-artist="{{ play.artist }}"></track-art><div>
+        <strong>{{ play.title }}</strong> · {{ play.artist }}
+        <small><time datetime="{{ play.played_at.isoformat() }}">{{ play.played_at.strftime('%d %b %Y · %H:%M') }}</time>
+          · {% if play.from_dj %}Auto DJ{% elif play.added_by %}Requested by {{ play.added_by }}{% else %}Room player{% endif %}</small>
+      </div></div>
+      {% if play.track_id %}
+      <button data-track="{{ play.track_id }}" aria-label="Requeue {{ play.title }}">＋ Queue</button>
+      {% else %}<small>Removed</small>{% endif %}
+    </article>
+    {% else %}<p>No songs played in this period.</p>{% endfor %}
+    <nav class="periods" aria-label="History pages">
+      {% if older %}<a href="{{ url_for('history_page',period=period) }}">Latest</a>{% endif %}
+      {% if more %}<a href="{{ url_for('history_page',period=period,before=plays[-1].id) }}">Older plays →</a>{% endif %}
+    </nav>

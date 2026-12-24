@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Join {{ room_name }}</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>body{display:grid;place-items:center;min-height:100dvh}form{display:grid;gap:1rem;width:min(90vw,24rem);overflow-wrap:anywhere}input,button{font:inherit;padding:1rem;border-radius:12px}button{background:var(--green);color:#111}</style>
+</head><body>
+<form method="post" action="/join">
+  <small>GoMusic</small><h1>{{ room_name }}</h1>
+  <label for="pin">Room PIN</label>
+  <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12" required autofocus>
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  <button>Join room</button>
+</form></body></html>

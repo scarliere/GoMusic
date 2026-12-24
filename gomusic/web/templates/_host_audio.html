@@ -1,0 +1,13 @@
+<section id="host-audio" data-setup="{{ audio_setup|default('') }}" aria-labelledby="host-audio-title">
+  <h3 id="host-audio-title">Computer speakers</h3>
+  <p>Pair or connect Bluetooth speakers in system settings, then refresh. Changing the system output affects other apps on this computer.</p>
+  <label for="host-output">System playback device</label>
+  <select id="host-output" disabled><option>Checking devices…</option></select>
+  <div class="host-actions">
+    <button type="button" id="host-refresh">Refresh</button>
+    <button type="button" id="host-apply" disabled>Apply &amp; remember</button>
+    <button type="button" id="host-test">Test current output</button>
+  </div>
+  <p id="host-current"></p>
+  <p id="host-notice" role="status"></p>
+</section>

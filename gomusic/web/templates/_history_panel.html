@@ -1,0 +1,21 @@
+  <main id="history-view" {% if plays is not defined %}hidden{% endif %}>
+    <a id="history-back" class="back tool-nav-link" href="/">← Back to player</a>
+    <p class="eyebrow">SHARED ON YOUR LAN</p>
+    <h1>Listening history</h1>
+    <nav class="periods" id="history-filters" aria-label="Filter listening history">
+      {% for key, label in [('today','Today'), ('week','This week'), ('all','All time')] %}
+      <a data-period="{{ key }}" href="{{ url_for('history_page', period=key) }}" {% if period==key %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <p class="back">Brunei time · Weeks start on Monday</p>
+    <div id="history-notice" role="status"></div>
+    <div id="history-results">
+      {% if plays is defined %}
+        {% include '_history_rows.html' %}
+      {% else %}
+        {% for i in range(6) %}
+        <div class="song-row history-placeholder" aria-hidden="true"><span></span><i></i></div>
+        {% endfor %}
+      {% endif %}
+    </div>
+  </main>

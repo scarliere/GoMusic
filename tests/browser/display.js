@@ -1,0 +1,44 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm');
+const nodes={},noop=()=>{};
+const document={
+  addEventListener:noop,
+  querySelector(key){
+    return nodes[key]??={
+      showModal(){this.open=true},
+      close(){this.open=false;this.onclose()},
+      removeAttribute(name){delete this[name]},
+      replaceChildren(...items){this.children=items}
+    };
+  },
+  createElement(){return {append(title){this.title=title}}}
+};
+const socket={connected:true,on:noop,emit(){assert.fail('Display sent a playback command')}};
+const ctx=vm.createContext({document,io:()=>socket,setInterval:noop,performance:{now:()=>3000}});
+for(const file of ['player-state','display']){
+  vm.runInContext(fs.readFileSync('gomusic/web/static/'+file+'.js','utf8'),ctx);
+}
+vm.runInContext(`
+  current={title:'First song',artist:'Singer',duration:120};
+  remotePlayback={time:30,received:1000,paused:false};
+  queue=[{title:'Second song',artist:'Band'}];
+  autoDJ=true;
+`,ctx);
+async function check(){
+  for(let i=0;i<3;i++){
+    await nodes['#open-display'].onclick();
+    assert.equal(nodes['#display-title'].textContent,'First song');
+    assert.equal(nodes['#display-time'].textContent,'0:32');
+    assert.equal(nodes['#display-queue'].children[0].title,'Second song');
+    assert.equal(nodes['#display-dj'].textContent,'Auto DJ on');
+    assert.equal(nodes['#display-invite'].hidden,true);
+    assert.equal(vm.runInContext('isMaster',ctx),false);
+    nodes['#close-display'].onclick();
+    assert.equal(nodes['#display'].open,false);
+  }
+  vm.runInContext("prayerStatus={locked:true,lock_prayer:'Zohor',resume_at:new Date(Date.now()+60000)}",ctx);
+  await nodes['#open-display'].onclick();
+  assert.match(nodes['#display-status'].textContent,/Zohor.*Resumes in/);
+  assert.equal(nodes['#display-time'].textContent,'0:30');
+}
+check().catch(error=>{console.error(error);process.exitCode=1});

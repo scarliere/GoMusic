@@ -1,0 +1,45 @@
+﻿<div id="selection-options" hidden>
+  <button id="select-all">Select all</button>
+  <button id="select-filtered">Select filtered results</button>
+  <button id="clear-songs">Clear selection</button>
+</div>
+<div id="song-actions" hidden>
+  <strong id="selected-count" role="status"></strong>
+  <button id="queue-selected">+ Queue</button>
+  <button id="playlist-selected">+ Playlist</button>
+  {% if show_admin %}
+  <button id="manage-selected">Edit / More</button>
+  {% endif %}
+  <button id="cancel-selection">Cancel</button>
+</div>
+<p id="selection-status" role="status"></p>
+<dialog id="song-dialog" aria-labelledby="song-dialog-title">
+  <form id="selection-form">
+    <h2 id="song-dialog-title"></h2>
+    <div id="playlist-options">
+      <label>Playlist<select id="song-playlist"></select></label>
+      <label id="new-list-name">New playlist name<input id="song-playlist-name" maxlength="100"></label>
+      <small>Existing songs are skipped. Up to 500 unique songs per playlist.</small>
+    </div>
+    {% if show_admin %}
+    <div id="manage-options">
+      <label>Action<select id="song-operation">
+        <option value="edit">Edit metadata</option>
+        <option value="identify">Re-identify in background</option>
+        <option value="remove">Remove songs</option>
+      </select></label>
+      <div id="edit-fields">
+        <small>Leave a field blank to keep each song’s original value.</small>
+        <label>Artist<input id="song-artist" maxlength="300"></label>
+        <label>Title for every selected song<input id="song-title" maxlength="300"></label>
+      </div>
+      <p id="identify-note" hidden>Manual corrections are skipped. Other matches may replace existing tags.</p>
+      <label id="delete-warning" hidden>Permanently delete these MP3 files and their queue and playlist entries. Type DELETE to confirm.<input id="delete-confirm" autocomplete="off"></label>
+      <ol id="song-preview"></ol>
+    </div>
+    {% endif %}
+    <p id="song-error" role="alert"></p>
+    <button id="dismiss-songs" type="button">Cancel</button>
+    <button id="save-songs">Save</button>
+  </form>
+</dialog>

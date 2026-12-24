@@ -1,0 +1,13 @@
+{% macro sidebar(active, player_shell=false, show_admin=false, identity=false) -%}
+<aside>
+  <div class="brand"><span class="mark">G</span> <span data-room-name style="overflow-wrap:anywhere">{{ room_name }}</span></div>
+  <nav>
+    {% set items = [('/', 'home', 'Home'), ('/add', 'add', 'Add music'), ('/playlists', 'playlists', 'Playlists'), ('/history', 'history', 'History'), ('/library/edit', 'metadata', 'Fix metadata'), ('/settings/prayer', 'prayer', 'Prayer times')] %}
+    {% for path, key, label in items %}<a class="nav{% if active == key %} active{% endif %}{% if player_shell and key != 'home' %} tool-link{% else %} tool-nav-link{% endif %}" href="{{ path }}"{% if key != 'home' %} data-tool-path="{{ path }}"{% endif %}>{{ label }}</a>{% endfor %}
+    {% if show_admin %}<a id="admin-link" class="nav{% if active == 'admin' %} active{% endif %}{% if player_shell %} tool-link{% else %} tool-nav-link{% endif %}" href="/admin" data-tool-path="/admin">Admin</a>{% endif %}
+  </nav>
+  {% if identity %}<div class="identity"><small>LISTENING AS</small><div class="identity-name-row"><strong id="device-name">Connecting…</strong><button id="edit-device-name" type="button" aria-label="Edit your name" disabled>Edit</button></div><span id="device-ip"></span></div>{% endif %}
+</aside>
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <script src="{{ url_for('static',filename='feedback.js') }}"></script>
+{%- endmacro %}

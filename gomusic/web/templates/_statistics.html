@@ -1,0 +1,16 @@
+<p>{{ totals.plays }} plays · {{ totals.requests }} requested · {{ totals.dj }} Auto DJ</p>
+<div class="stats-grid">
+  {% for title, rows in charts.items() %}
+  <section>
+    <h3>{{ title }}</h3>
+    {% for row in rows %}
+      <div class="stats-row">
+        <span>{{ row.label }}</span>
+        <strong>{{ row.amount }}{% if row.dj %} · {{ row.dj }} DJ{% endif %}</strong>
+        <meter min="0" max="{{ rows|map(attribute='amount')|max }}" value="{{ row.amount }}" aria-label="{{ row.label }}"></meter>
+      </div>
+    {% else %}<p>No plays in this period.</p>{% endfor %}
+  </section>
+  {% endfor %}
+</div>
+<small>Up to eight entries per chart. Weekly counts use Monday in Brunei. Requesters are grouped by display name. Only played requests count.</small>

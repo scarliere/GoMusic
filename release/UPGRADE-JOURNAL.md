@@ -1,0 +1,175 @@
+# GoMusic continuous upgrade journal
+
+This is the narrative record of how GoMusic evolves. The changelog answers *what shipped*; this journal records *why it changed, how compatibility was protected, and what operators should observe after upgrading*.
+
+## 0.15.0 — Album artwork
+
+Video previews often show unrelated pictures. A background worker now checks embedded art and searches MusicBrainz by artist and title. It checks duration when known, filters recording variants and prefers official albums over singles. The Cover Art Archive supplies release group images. No automated match is guaranteed. Fix Metadata lets users choose a different cover without changing MP3s.
+
+Back up the database, save edits and restart the Mac service when idle. Refresh clients. The launcher attempts to install Pillow on existing systems. SQLite creates cover mappings, a shared image cache and maintenance triggers. Images are stored separately from track rows, so backups grow with the number of distinct images. The queue and playback APIs remain compatible. The worker resumes from SQLite after restart. Missing matches retry after a week and temporary failures after an hour. Online lookups send artist and title information outside the LAN. See [artwork settings](../technical.md#album-artwork).
+
+Verify embedded and online matching, a custom upload, a title correction, offline fallback and resets with two browsers during playback. Check queue order and phone layout. Restore 0.14.0 code and restart to roll back. SQLite retains the extra tables and triggers. Older clients ignore the artwork.
+
+## 0.14.0 — UI and performance polish
+
+Replacing each tool on navigation could lose drafts and leave a blank panel. The player now keeps opened tools in memory for the lifetime of the tab. Admin rechecks its session when reopened. Reloading the tab still clears unsaved edits. The library requests compact pages and keeps existing rows during refresh. On a synthetic 10,000-song library the median local retrieval and JSON encoding time for the initial alphabetical view fell from 171 ms for all rows to 2.4 ms for 80 rows. Network and rendering times were outside the measurement.
+
+Restart the Mac service during a playback break and refresh clients after saving edits. Startup adds two SQLite indexes automatically. The unpaged tracks API remains compatible. No music or queue migration is needed. Test slow searches, Back and Forward, playlist drafts, long titles, volume and seeking on desktop and phone while audio plays. Verify that a completed download appears in a repeated search. Restore the 0.13.1 code, restart and refresh to roll back. Older code ignores the indexes.
+
+## 0.13.0 — Duplicate song review
+
+Different uploads often label the same recording as a lyric video or official audio. Before a download starts, GoMusic checks normalized titles, artist names, recording labels and durations against the library. A likely match requires confirmation. The same YouTube ID cannot be overridden. The host admin scan uses the same metadata rules and reports matching video IDs even if tags differ. Neither check edits or removes files.
+
+Restart the service and refresh all open clients. Verify the warning with a second upload and check that the Admin scan leaves the library intact. No schema changes are needed. To roll back, restore 0.12.0 and restart.
+
+## 0.12.0 — Listening history and Smart Auto DJ
+
+A new play gets an identifier that travels with the track during handoffs. SQLite records it once when playback starts. Pauses, reconnections and prayer breaks reuse the identifier. Requesting the same title again creates a new entry. Earlier versions saved only the most recent play order, so the detailed history starts at upgrade. All LAN users can see this history, including requester names. Deleting a track preserves its historical title and artist and removes the requeue action.
+
+The shared Auto DJ switch still controls the entire library. The selection weights are 30% for user requests played, 25% for least recently played, 20% for playlist appearances, 15% for artist requests played over the last seven days and 10% for rarely played songs. Auto DJ contributes to recency and play counts but never to song or artist popularity. The picker avoids the previous artist where possible, excludes up to ten recent tracks or half the library, and relaxes the recency limit for smaller pools. The final choice is random within those weights.
+
+Restart the service and reload all player tabs. Verify that a pause and resume produce one history row and that queued songs play after the current Auto DJ selection. The new table and indexes require no manual migration. Roll back by restoring 0.10.2, restarting the server and refreshing all tabs.
+
+## 0.10.0 — Playback recovery and Auto DJ
+
+The shared queue already survived restarts, but the playing song had left the queue. GoMusic now saves its playback state in settings and restores the last reported position without counting downtime. A new player waits for the previous browser to stop or its seven-second permission to expire. Updated clients renew every two seconds and mute after five seconds without renewal. Browser suspension can delay timers, so test handoffs on the actual devices. Reload all open tabs after upgrading.
+
+Auto DJ is a shared opt-in setting. It starts with unplayed tracks in random order and then picks the least recently played song. The last_played table keeps one entry per song and removes entries when songs are deleted. User requests take priority. Check that a prayer pause survives a restart and disabling Auto DJ lets the current song finish. Bluetooth connections still require a user action.
+
+The database upgrade is additive. Restoring 0.9.0, restarting and reloading all players requires no database conversion.
+
+## 0.9.0 — Download recovery
+
+A failed download used to require another search. GoMusic now saves the job before queueing it and restores interrupted jobs as failed so users choose when to retry. Retry puts the same job at the end of the shared queue and replaces its previous outcome. Recent downloads shows the latest 50 results to the room. Dismissing a failure removes its retry controls but leaves its title and outcome in history.
+
+Restart the service and refresh open players. Check that a queued job can be cancelled and that the host-only Admin screen offers Update yt-dlp. The updater waits for exclusive access by rejecting requests while yt-dlp is busy. A promoted browser also applies the prayer lock before starting its queue.
+
+SQLite creates download_history without changing songs, playlists or settings. Rolling back to 0.8.3 and restarting leaves history unused. A separate yt-dlp upgrade remains installed.
+
+## 0.8.2 — Complete song removal
+
+Edit Metadata now offers an explicit Delete action for each song. A destructive confirmation names the song and explains that the downloaded MP3 will be permanently removed. After the file is successfully deleted from the Mac mini, one database transaction removes the library record, queued copies, and playlist membership, reorders surviving playlist entries, and removes any playlist left empty. Connected clients receive the resulting library, queue, and playlist updates.
+
+GoMusic rejects deletion of the currently playing song, avoiding a shared player state that points to a missing file. This backward-compatible hotfix adds no schema and leaves every other song and setting untouched. Rollback to 0.8.1 needs no migration, although files deliberately deleted with 0.8.2 cannot be restored by rollback.
+
+## 0.8.1 — Editable room identity
+
+Users can now correct or change their displayed name directly beside the listening identity in the sidebar. Saving updates the persistent browser identity, the device database record, and every connected playback-room member using that device ID. Ownership labels and future queue attribution therefore adopt the new name immediately without disconnecting the browser or touching audio playback.
+
+This display and identity hotfix changes no schema, playlist, queue, music file, or playback state. The macOS updater replaces application files and restarts the service as usual; rollback to 0.8.0 requires no data migration.
+
+## 0.8.0 — Shared collections without playback disruption
+
+Downloaded songs can now be organized into shared playlists that every LAN user can create, reorder, rename, queue, and delete. Saved ordering is explicit, randomized queueing creates a fresh shuffle without changing that order, and the complete insertion happens in one database transaction after the existing Up Next list. The active song is never replaced. Revision checks prevent one browser from silently overwriting edits made by another.
+
+The application sidebar is now a single reusable template component rather than slightly different markup on every page. All tools expose the same destinations in the same order, while the shared navigation script preserves the player document and browser history when tools run inside its iframe. Admin remains visible only on the verified host.
+
+This backward-compatible release automatically creates the playlist tables when the existing database opens. Music, metadata, devices, queue entries, prayer schedules, and existing browser identities remain unchanged. Verify the upgrade by creating a playlist, queueing it in order and shuffled, and confirming normal playback continues. Rolling back to 0.7.1 leaves the new playlist tables unused; no data restoration is required.
+
+## 0.7.1 — Resilient YouTube media transfer
+
+YouTube's evolving playback-token enforcement can allow search and metadata extraction while rejecting the selected media URL with HTTP 403. GoMusic now prefers IPv4 and, only after that specific failure, retries with two token-independent YouTube clients in separate extraction attempts. Keeping those clients isolated prevents a format URL produced for one client from being downloaded as another.
+
+This hotfix changes no database schema, music file, queue state, or configuration. The macOS updater replaces application files, refreshes the existing Python environment, and restarts the LaunchAgent when installed. After upgrading, retry the failed song from Add Music. Rollback to 0.7.0 is possible with its prior update archive and does not require data restoration.
+
+## 0.7.0 — A collaboratively ordered queue
+
+Up Next now behaves like the familiar PiKaraoke queue while retaining GoMusic's all-user collaboration model. Mouse users reveal a three-line handle by hovering a song; touch users long-press the row so the interface remains compact and ordinary vertical scrolling is not captured accidentally. The currently playing song remains outside the sortable surface and playback is never reloaded by a reorder.
+
+Ordering is now explicit data rather than an accidental consequence of SQLite row IDs. Existing entries are backfilled automatically, new songs append after the current final position, and every reorder carries both its starting and requested order. A single database transaction rejects the operation when the queue changed in the meantime, allowing clients to return to the authoritative order instead of losing another user's addition, removal, or drag. The pinned SortableJS asset and MIT license are stored locally so the feature needs no internet connection.
+
+## 0.6.1 — Easier prayer-time reading
+
+Prayer notifications now present cached schedule values as 12-hour times with AM or PM. The scheduler continues to store, validate, compare, and trigger against the same 24-hour values, so this is a display-only hotfix with no timetable migration or playback behavior change.
+
+## 0.6.0 — Host administration and recoverable Bluetooth audio
+
+Shared browser playback made the Mac mini the room's audio endpoint, but a phone could take ownership of its Bluetooth speaker without changing GoMusic's playback state. GoMusic now distinguishes Bluetooth connection from macOS output routing and considers the speaker ready only when both are correct. Any joined user can request recovery while the server-verified Mac browser is master; the command remains server-owned, serialized, and independent of the audio element, so the song continues at its existing position.
+
+Speaker selection lives in a new same-tab Admin tool available only from a server address. The fixed administrator password is represented solely by a salted scrypt hash and guarded by signed, short-lived sessions, CSRF checks, and failed-login throttling. Admin can select only devices already paired in macOS, and every submitted address is checked against a fresh paired-device list before it can reach a fixed subprocess argument. Pairing and arbitrary host commands remain outside the web application.
+
+The Mac installer and updater add blueutil and switchaudio-osx through Homebrew. Existing music, metadata, queue state, prayer schedules, browser identities, and playback ownership are unchanged. After upgrading, pair fallback speakers in macOS Settings, open Admin on the Mac mini, and choose the desired output. If macOS requests Bluetooth permission, approve it for the GoMusic user session.
+
+## 0.5.0 — Annual offline-first prayer timetable
+
+GoMusic now imports the complete official MoRA timetable for the year instead of relying on a short rolling response. The SQLite prayer index is the primary source during normal operation: if the current date has all five prayers, startup and daily checks make no MoRA request. Only a missing or incomplete current date triggers a fresh annual download, while December also prepares the following year when MoRA has published it.
+
+Annual data must contain every calendar date, exactly one of each required prayer, and strictly chronological times. MoRA's public filtered views occasionally leak adjacent-month rows and its 2026 list contains several formatting or transcription mistakes. Cross-month rows are discarded; unambiguous punctuation errors are normalized; and the two semantic errors are corrected only by exact date/value rules verified against both neighboring official rows. Any other anomaly rejects the affected month and leaves the previous database cache untouched.
+
+This is a backward-compatible update. Existing prayer settings and cached rows remain valid, and no schema migration or music-library change is required. After upgrading, leave GoMusic online until the prayer banner obtains a valid date; it will then operate from the local annual cache. A manual prayer refresh remains available when an operator intentionally wants to revalidate the official source.
+
+## 0.4.6 — Live-verified MoRA hardening
+
+The integration now accounts for MoRA's case-sensitive SharePoint paths, unavailable OData endpoints, and paginated views. It reads the structured JSON embedded in the official filtered list page, retries transient failures, validates all five daily prayers, and never overwrites a good cache with partial data. The live 14 August 2026 schedule was verified during release testing.
+
+## 0.4.5 — Complete-day prayer validation
+
+GoMusic no longer accepts a partial SharePoint response as a valid daily schedule. All five prayer records must be present for today; otherwise the UI reports an incomplete schedule instead of misleadingly selecting tomorrow's Suboh.
+
+## 0.4.4 — Shared volume feedback
+
+Every client now reflects the authoritative master volume in its slider. Slave devices remain silent, but their controls provide accurate room-wide feedback after host or remote volume changes.
+
+## 0.4.3 — Persistent prayer visibility
+
+Prayer status now sits beside the room's playback context rather than after the library. Its compact sticky presentation remains visible while users browse long libraries, with the existing amber locked state retained.
+
+## 0.4.2 — Accurate next-prayer status
+
+The prayer banner now refreshes independently of playback events, excludes elapsed prayers, and identifies whether the next prayer is today or tomorrow. MoRA records that confuse Imsak with Suboh are rejected and replaced through the official fallback source.
+
+## 0.4.1 — Resilient MoRA retrieval
+
+MoRA's public website can remain reachable while its SharePoint JSON endpoint refuses direct requests. GoMusic now falls back to parsing the official public list view and retains the same strict validation and local cache.
+
+## 0.4.0 — Verified host takeover
+
+The host computer can reclaim audio ownership without waiting for earlier clients to disconnect. Eligibility comes from the Socket.IO source address and server interface addresses, never client-submitted device details. The old master is demoted before host audio activates to avoid overlap.
+
+## 0.3.0 — Prayer-aware playback
+
+GoMusic now caches MoRA's official timetable and silences the room for the five obligatory prayers. The server owns the lock across navigation and master handoff, and resumes only a track it automatically paused. District and duration remain configurable without interrupting the player.
+
+## 0.2.0 — From pilot player to persistent collaborative room
+
+The first pilot proved that a PiKaraoke-derived application could become a LAN music room, but it also exposed a central architectural constraint: browser audio is tied to the lifetime of a page. Ordinary navigation, duplicated player tabs, and indiscriminate state synchronization could interrupt a room even when a user was only searching or correcting metadata.
+
+Version 0.2.0 therefore treats the player document as the room’s persistent audio surface. Add Music and Metadata appear as same-tab tools above that surface instead of replacing it. The oldest connected player becomes the audio master; other clients stay silent but retain collaborative controls. A server-authoritative ownership line, confirmed remote skipping, periodic state heartbeats, and smooth slave clocks make that relationship visible and predictable. Unrelated actions cannot reload the audio source, and metadata writes wait until the active MP3 is released.
+
+The download path also became a managed workflow. Searches favor lyric videos, survive reloads, identify already-downloaded sources, and feed a one-at-a-time background queue with live speed and ETA. Completed status rows clean up independently, so one job can never erase the next. `launcher.py` checks the native FFmpeg and Deno requirements across supported platforms.
+
+Metadata resolution moved from filename cleanup to accumulated local knowledge. Artists are canonicalized through aliases, their MusicBrainz recording catalogs are cached once, and indexed title matching finds known songs inside noisy YouTube titles. The parser retains generalized lessons from real failures—bilingual artist names, channel names masquerading as artists, color-coded lyric annotations, and the `Into the New World` example—through regression tests rather than one-off hard-coding.
+
+The library now supports complete manual review, an unresolved-first section, duplicate-source awareness, random idle-room filling, search, and persistent alphabetical/date sorting. The Mac mini M1 deployment gained dependency installation, headless login service management, and data-preserving incremental updates.
+
+### Compatibility
+
+- Existing SQLite databases migrate automatically by adding missing tables, columns, and indexes.
+- Existing MP3s are retained and rescanned; original YouTube URLs are backfilled from stored video IDs where possible.
+- Browser device IDs and names remain valid.
+- Existing Mac data at `~/Library/Application Support/GoMusic` and LaunchAgent configuration remain valid.
+- The HTTP endpoints used by 0.1.0 remain available; new parameters and endpoints are additive.
+
+### Upgrade procedure
+
+1. Back up the configured GoMusic data directory when moving between machines.
+2. Apply the 0.2.0 updater or replace application files.
+3. Allow the updater to refresh the existing virtual environment.
+4. Restart the foreground process or LaunchAgent.
+5. Refresh each player browser once to load the versioned JavaScript and CSS assets.
+
+### Verification after upgrade
+
+- Confirm the library count and metadata editor contents.
+- Start a track on the first client and confirm a second client stays silent while its progress moves.
+- Open Add Music in the same tab and confirm playback continues.
+- Confirm sorting, queueing, and already-downloaded markers.
+- Inspect `~/Library/Logs/GoMusic` when running the Mac service.
+
+### Rollback
+
+Application code can be restored to 0.1.0 without deleting music. The 0.2.0 database additions are additive and older code ignores them. Back up the SQLite database before rollback if queue or metadata changes made under 0.2.0 must be preserved exactly.
+
+## How future entries continue
+
+Every backward-compatible feature release receives a new `0.Y.0` section describing the user problem, design, compatibility, migration, verification, and rollback. Hotfix-only `Z` releases stay concise in `CHANGELOG.md` unless they change operational guidance. Breaking `X` releases require a dedicated migration chapter before packaging.

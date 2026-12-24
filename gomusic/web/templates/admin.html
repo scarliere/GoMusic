@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GoMusic Admin</title><link rel="stylesheet" href="{{ url_for('static',filename='app.css',v='lyrics1') }}">
+<style>.admin{max-width:900px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin:16px 0}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}input,select{background:#0d0f13;color:#fff;border:1px solid var(--line);border-radius:8px;padding:11px}select{min-width:280px}.device{display:flex;justify-content:space-between;gap:15px;padding:12px 0;border-bottom:1px solid var(--line)}button{border:1px solid var(--green);background:transparent;color:#fff;border-radius:18px;padding:9px 14px;cursor:pointer}button:disabled{opacity:.5}.muted{color:var(--muted)}[hidden]{display:none!important}#health-details{overflow-wrap:anywhere}#health-details summary{cursor:pointer;padding:8px 0}
+#duplicate-list article{padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#duplicate-list strong{color:var(--green)}
+#duplicate-list small{display:block;color:var(--muted)}
+#duplicate-list p{margin-top:12px}
+#art-progress{width:100%;accent-color:var(--green);height:14px}
+:is(#art-counts,#health-counts){display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:12px}
+:is(#art-counts,#health-counts) dt{color:var(--muted)}
+:is(#art-counts,#health-counts) dd{margin:3px 0;font-size:20px;font-variant-numeric:tabular-nums}
+#art-activity{overflow-wrap:anywhere;min-height:1.5em}
+#playback-log{margin:16px 0;overflow-wrap:anywhere}
+#playback-log summary{cursor:pointer;color:var(--green);padding:10px 0}
+#playback-log ol{list-style:none;padding:0;max-height:18rem;overflow:auto}
+#playback-log li{border-top:1px solid var(--line);padding:9px 0}
+#playback-log time{display:block;color:var(--muted);font-size:13px}
+.room-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:20px}
+.room-grid label,.room-grid input,.room-grid select{display:block;width:100%;margin-bottom:9px}
+.card :is(select,input){min-width:0;max-width:100%}
+.card{overflow-wrap:anywhere}.card h2{margin:0 0 12px}
+.card p{margin:10px 0}.card a{color:var(--green)}
+#room-qr{display:block;margin-top:10px;width:160px;max-width:100%;image-rendering:pixelated}
+</style><link rel="stylesheet" href="/static/host_audio.css"></head>
+<body>{% from '_sidebar.html' import sidebar %}{{ sidebar('admin', false, show_admin) }}
+<main class="admin"><div class="row"><button id="close">← Back</button><h1>Admin</h1><button id="logout" hidden>Log out</button></div>
+<div id="session-check" role="status">Checking session…<div class="skeleton" aria-hidden="true"></div><div class="skeleton" aria-hidden="true"></div></div>
+<section class="card" id="login" hidden><h2>Server administration</h2><p>This section is available only on the GoMusic host.</p><form id="login-form" class="row"><input id="password" type="password" inputmode="numeric" autocomplete="current-password" required placeholder="Admin password"><button>Log in</button></form><p id="login-status" class="muted"></p></section>
+<section id="controls" hidden>
+<section class="card room-grid">
+  <form id="room-form">
+    <h2>Room settings</h2>
+    <label>Room name<input id="room-name" required maxlength="48" autocomplete="off"></label>
+    <label>Guest access<select id="room-access">
+      <option value="open">Anyone on this LAN</option>
+      <option value="keep">Keep current PIN</option>
+      <option value="set">Set a new PIN</option>
+    </select></label>
+    <label id="pin-label" hidden>New PIN (4–12 digits)<input id="room-pin" type="password" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12" autocomplete="new-password"></label>
+    <p class="muted">Setting a PIN disconnects guests. Share it separately on a trusted LAN.</p>
+    <label><input type="checkbox" id="qr-enabled" style="display:inline;width:auto"> Show room join QR code</label>
+    <p class="muted">The code opens GoMusic on devices already connected to the network. It contains no Wi-Fi credentials or room PIN.</p>
+    <button id="save-room" disabled>Save room</button>
+    <p id="room-status" role="status"></p>
+  </form>
+  <div><h2>Invite guests</h2>
+    <p id="invite-help" class="muted">Checking network addresses…</p>
+    <select id="room-urls" aria-label="Guest network address" hidden></select>
+    <a id="room-link"></a><img id="room-qr" alt="Scan to open this room" hidden>
+  </div>
+</section>
+<section class="card">
+  <h2>Lyrics for new downloads</h2>
+  <p class="muted">After a song is added, GoMusic can send its title, artist and duration to LRCLIB. Your contact identifies this installation to LRCLIB. Existing lyric files are kept.</p>
+  <form id="lyrics-settings">
+    <label>Public contact email or HTTPS project URL<input id="lyrics-contact" maxlength="200" placeholder="Leave blank to disable" autocomplete="off"></label>
+    <button type="submit" disabled id="lyrics-save">Save lyrics setting</button>
+    <span id="lyrics-result" role="status"></span>
+  </form>
+</section>
+<section class="card">
+  <h2>Audio output</h2>
+  {% include '_host_audio.html' %}
+  <h3>Browser output</h3>
+  <p class="muted">Applies to GoMusic in this browser when it owns playback. Pair and connect Bluetooth speakers in system settings first.</p>
+  <p id="audio-current"></p>
+  <div class="row">
+    <select id="audio-output" aria-label="Output for this browser"><option value="">System default</option></select>
+    <button id="audio-refresh">Refresh outputs</button>
+    <button id="audio-choose" hidden>Choose speaker</button>
+    <button id="audio-test">Test audio</button>
+    <button id="audio-save">Save default</button>
+  </div>
+  <details id="audio-permission" hidden>
+    <summary>Missing connected speakers?</summary>
+    <p>Some browsers hide outputs until you allow microphone access. This optional check opens the microphone and immediately stops it. GoMusic does not record or send audio. You can revoke access in browser settings.</p>
+    <button id="audio-reveal">Request microphone access to list outputs</button>
+  </details>
+  <p id="audio-status" role="status"></p>
+</section>
+<div class="card">
+  <div class="row"><h2>Playback devices</h2><button id="refresh-players">Refresh</button></div>
+  <label><input type="checkbox" id="prefer-host"> Prefer this host for playback when it joins</label>
+  <div id="player-list"></div>
+  <p class="muted" id="health"></p>
+  <details id="playback-log">
+    <summary>Playback diagnostics</summary>
+    <p id="playback-health" role="status">Checking connection…</p>
+    <p id="playback-connection" class="muted"></p>
+    <p class="muted">Last 50 events since startup, newest first. Times are local. Each browser connection has its own number.</p>
+    <ol id="playback-events" aria-label="Recent playback events"></ol>
+  </details>
+  <button id="restart-server">Restart GoMusic</button>
+  <p id="player-notice" role="status"></p>
+</div>
+<section class="card" aria-labelledby="art-heading">
+  <div class="row"><h2 id="art-heading">Artwork processing</h2><span id="art-summary">Checking library…</span></div>
+  <progress id="art-progress" aria-label="Songs checked for artwork"></progress>
+  <dl id="art-counts">
+    <div><dt>With covers</dt><dd id="art-found">—</dd></div>
+    <div><dt>Pending</dt><dd id="art-pending">—</dd></div>
+    <div><dt>Missing</dt><dd id="art-missing">—</dd></div>
+    <div><dt>Retry later</dt><dd id="art-delayed">—</dd></div>
+  </dl>
+  <p id="art-activity" class="muted"></p>
+</section>
+<section class="card">
+  <div class="row"><h2>Library health</h2><button id="refresh-health">Refresh</button></div>
+  <p class="muted" id="health-status" role="status"></p>
+  <dl id="health-counts"></dl>
+  <div id="health-details"></div>
+  <p class="muted">Open Fix metadata from the main menu to correct song details.</p>
+</section>
+<section class="card">
+  <div class="row"><h2>Possible duplicates</h2><button id="scan-duplicates">Scan library</button></div>
+  <p class="muted">Preferences are review notes only. Both songs stay available. Nothing is deleted or moved.</p>
+  <p id="duplicate-status" role="status">Scan to compare song details and YouTube IDs.</p>
+  <label hidden id="review-filter">Show <select id="review-kind"><option value="pending">Needs review</option><option value="done">Reviewed</option></select></label>
+  <div id="duplicate-list"></div>
+</section>
+<div class="card"><h2>YouTube downloads</h2>
+<button id="update-downloader">Update yt-dlp</button>
+<p id="update-status" role="status" class="muted">Finish downloads and searches before updating.</p></div><section id="mac-audio" hidden><div class="card"><h2>Mac Bluetooth controls</h2><p>Use System default above to follow the Mac output. Selecting a paired device here changes the system output and starts a connection test.</p><p id="speaker-status" class="muted">Loading…</p><div class="row"><button id="refresh">Refresh paired devices</button><select id="output" aria-label="Mac system output"><option value="">Match the Bluetooth device name</option></select></div></div><div class="card"><h2>Previously paired devices</h2><div id="devices"><div class="skeleton" aria-hidden="true"></div><div class="skeleton" aria-hidden="true"></div></div><p id="action-status" class="muted"></p></div></section></section></main>
+<script src="{{ url_for('static', filename='tool_nav.js',v='15.0') }}"></script><script src="{{ url_for('static',filename='admin.js',v='health1') }}"></script><script src="/static/output.js"></script><script src="/static/room.js?v=2"></script><script src="/static/host_audio.js"></script></body></html>

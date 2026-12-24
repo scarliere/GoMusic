@@ -1,0 +1,361 @@
+# GoMusic roadmap
+
+**Current release** 0.15.2 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-24
+
+Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
+
+Agents must read this file before every task and update it before finishing, following [AGENTS.md](AGENTS.md). Use unchecked boxes for remaining work and checked boxes for completed work. Mark active or blocked work in the relevant item and record the reason.
+
+## Priorities
+
+| Order | Focus | Outcome |
+| --- | --- | --- |
+| 1. Immediate | [Database reliability](#database-reliability) | Close SQLite handles predictably and protect shared edits. |
+| 2. High | [Live verification](#outstanding-live-verification) and host support | Confirm playback recovery, artwork and UI behavior on real devices. |
+| 3. High | [Backend structure](#backend-structure) | Keep route and storage boundaries stable during native checks. |
+| 4. Medium | [Performance](#performance) | Repeat measurements on native hosts and representative libraries. |
+| 5. Medium | [Player interface](#player-interface) | Verify shared playback state on real devices. |
+| 6. Display checks | Fullscreen Now Playing | Verify TV layout and playback ownership on physical devices. |
+| Ongoing | [Documentation and graph maintenance](#documentation-and-graph-maintenance) | Keep code, guides and dependency maps aligned. |
+
+This order guides scheduling. Continue cross-platform checks and documentation with every change. The backend and performance work can proceed while live test hardware is unavailable.
+
+## Database reliability
+
+Windows development checks passed. Native Linux and macOS storage checks and full installer upgrades remain open.
+
+Windows reproduced WinError 32 when a temporary database was renamed after `Store.queue()`. The rename succeeded after garbage collection. SQLite transaction context managers commit or roll back on exit, but connections can remain open. The separate portable Windows WinError 19 still needs its own traceback.
+
+- [x] Make [Store.connect](gomusic/core/storage/store.py) close each connection after commit or rollback, including on exceptions. Check callers in storage, artwork and artist caching. Preserve foreign keys, transaction boundaries, existing data and paths.
+- [x] Add a regression test that performs reads and writes, closes the room and immediately renames or removes its temporary database without forcing garbage collection. Test rollback on failure and repeated access.
+- [x] Add a separate-process upgrade, restart and restore test to the three-platform workflow. Windows passed locally with a synthetic legacy room. Hosted runs remain pending.
+- [ ] Verify backup, restore, restart and upgrade on native macOS and Linux. Test full installer upgrades and service restart on all three platforms. Windows tests covered a synthetic older schema, room reopen and file restore.
+- [x] Turn the successful temporary-room checks into permanent tests. Accept a valid playlist edit, reject stale edits and deletions with HTTP 409, and preserve the winning queue order when a second reorder uses stale IDs. Check the Socket.IO conflict response and the queue broadcast to both simulated clients.
+- [x] Confirm a stale mouse drag is rejected when another Edge context submits a competing Socket.IO reorder. Both rendered queues matched the winning order.
+- [x] Verify competing drags in two real browsers and confirm both display the winning queue. Passed in separate headless Chrome and Edge processes on Windows.
+
+## Outstanding live verification
+
+Use isolated test rooms, test media and test output devices. Record native results per OS separately from simulations. Capture diagnostics before changing playback policy.
+
+### Playback and recovery
+
+- [x] In two muted Windows Edge contexts on one host, verify that closing the secondary browser leaves playback active, a manual transfer pauses the former owner, and a prayer pause spanning a handoff resumes on the new owner. Refresh the owner and reconnect a disconnected socket with two pending requests. Confirm Auto DJ leaves the current track playing when requests arrive.
+- [x] Recreate the application with a temporary database and Socket.IO test clients. Verify the DJ track identity, saved position, pause state, queue order and request priority. Simulate a prayer handoff for both playing and manually paused tracks. Only resume a previously playing track.
+
+- [x] Reproduce and fix overlapping ownership broadcasts and delayed join acknowledgements. Simulated transfers leave the newest owner elected. Host preference and lease durations remain unchanged.
+- [ ] Capture a spontaneous Mac playback transfer in Admin before changing host priority or adding a reconnection grace period. Compare socket reasons, host menu, renewal timing and permission grants. Verify that only one device plays.
+
+- [ ] Verify Mac restart recovery, real multi-device handoffs, prayer pauses, queue priority and manual Bluetooth control.
+- [ ] Refresh the owner browser, disconnect a guest phone, interrupt and restore the host network, and have two browsers request ownership. Check that guest loss leaves audio uninterrupted, the owner recovers and only one browser plays.
+- [x] On Windows, restart the server with two requests queued and verify the paused DJ track, saved position and queue order. Confirm requests wait for the DJ track to end (seeked near the end). Prayer handoff passed separately in Edge as recorded above.
+- [ ] Confirm the host sidebar shows the expected LAN IP and guests see their own addresses. Windows headless Edge verified the host display only. Check multiple adapters and offline fallback.
+
+### Artwork, navigation and downloads
+
+- [x] Verify live artwork processing counts and queue reordering on the host during backfill. Windows Edge used three synthetic embedded images, local processing and two browser contexts.
+
+- [ ] Verify Mac Pillow installation, external lookup permissions, real album matches and offline fallback. Check cover updates on two browsers, phone layout, cache growth and uninterrupted playback during backfill.
+
+- [ ] On the Mac and a phone, confirm continuous playback, usable touch targets, long titles, scroll restoration and draft retention during slow loads, retries and rapid Back and Forward. Check Admin session expiry and reduced motion. Verify browser memory with all tools open.
+
+- [ ] Check History on desktop and mobile with slow loading, rapid filter changes, pagination and Back navigation. Automated checks passed, but Chrome could not launch in the development sandbox.
+- [ ] Verify live YouTube downloads, administrator-triggered yt-dlp updates and duplicate prompts on the Mac.
+
+## Standing requirement — Windows, macOS and Linux hosts
+
+All three operating systems are required targets for self-hosting. A host must be able to install, start, manage, update and recover a room, play through a browser on the chosen device and accept LAN guests. Keep these workflows independent of optional OS integrations. Test changes on affected platforms and record gaps explicitly.
+
+### Automated platform checks
+
+- [x] Configure the [CI matrix](.github/workflows/platforms.yml) for base installation, CLI help, Python and Node checks on Windows, macOS and Linux.
+- [ ] Run Python tests and Node browser simulations in CI on Windows, macOS and Linux. Include storage cleanup, ownership recovery, playlist revisions and concurrent queue changes.
+- [ ] Add automated Windows, macOS and Linux checks for install, startup, LAN access, local playback, downloads and data retention. Verify real browser audio, handoffs and login services on each OS separately.
+
+### Onboarding changes on develop
+
+- [x] Provide guided Windows and Linux setup beyond the basic install and run scripts now on develop. Show dependency versions, installation prompts and recovery steps. Check the Deno version and support Linux setups without Homebrew. Allow local MP3 playback when YouTube tooling is unavailable.
+- [x] Show the selected data directory, local player link and guest LAN link on first run. Detect existing libraries before changing defaults or switching launch methods. Document backup, restore and migration.
+- [x] Guide a host through first playback, browser ownership, local Admin credential setup for new rooms and prayer settings. Preserve existing credentials and Brunei defaults on upgrades.
+- [x] Replace Mac-specific labels in shared controls. Offer native speaker controls only when supported and explain manual OS output selection elsewhere. Keep Bluetooth reconnection manual.
+- [x] Provide Windows and Linux start-at-login, stop, logs, update and uninstall workflows. Distinguish server startup from browser audio startup.
+
+- [ ] Verify first-run setup and recovery on native macOS and Linux, and login service install, start, stop, update, logs and removal on dedicated Windows and Linux test accounts. Windows checks used mocked schedulers. No services were registered.
+
+### Office hosting edge cases
+
+- [x] Add room naming, LAN invitations with QR codes, optional PIN access, port conflict handling and a data-directory lock on develop.
+- [x] Offer browser output selection, a test tone and a remembered local preference where supported. Preserve manual Mac controls and remove the hardcoded speaker.
+- [x] Offer native system outputs on first local host join for new rooms and in Admin. Keep selection manual and retain browser and OS fallbacks.
+- [ ] Verify two department hosts on one LAN using the same port and separate libraries. Check room identification and guest access across departments. For a shared host, check busy ports, separate data directories and competing system audio outputs.
+- [ ] Verify real speakers, permission prompts, saved output recovery and manual reconnection on Windows, macOS and Linux.
+
+## Backend structure
+
+The December 2026 graph showed 127 links for [create_app](gomusic/app.py), including 69 contained definitions, and 76 for [Store](gomusic/core/storage/store.py). These counts identify code to review. They do not measure runtime cost.
+
+- [x] Move the playlist page and six API routes to [playlists.py](gomusic/playlists.py). Verify route compatibility, host visibility, playlist revisions and Socket.IO broadcasts.
+- [x] Extract Add Music, YouTube search, six download job routes and the Admin updater into [download_routes.py](gomusic/download_routes.py). Preserve shared update and restart coordination and the legacy `gomusic.downloads` import.
+- [x] Extract 13 Admin and host capability routes to [admin_routes.py](gomusic/admin_routes.py). Preserve shared host and session checks, CSRF validation, player controls and restart coordination.
+- [x] Extract seven library and media routes to [library_routes.py](gomusic/library_routes.py) and listening history to [history_routes.py](gomusic/history_routes.py). Share metadata resolution between downloads and rescans and preserve deferred tag writes.
+- [x] Move five prayer routes into [prayer_routes.py](gomusic/prayer_routes.py). Check settings validation, schedule offsets, status events and cached fallback after failed refresh.
+- [x] Separate [playback events](gomusic/playback_events.py) and [queue routes and reordering](gomusic/queue_routes.py). Keep initialization and service wiring in `create_app`. Preserve host checks, room admission, CSRF checks, event names, acknowledgements and ownership rules.
+- [x] Keep SQLite and the existing Store interface. Separate library, queue, playlist, history and settings queries incrementally where useful. Keep operations such as deleting a track and removing its queue and playlist references atomic.
+- [x] Review shared launcher dependency checks for duplication. Keep platform-specific installers and native integrations separate. Check for new import cycles after each extraction.
+
+## Performance
+
+[Windows performance baseline and repeat instructions](docs/PERFORMANCE.md). At 50,000 synthetic tracks Windows incremental restarts took 11.82 and 11.83 seconds. Full rescans took 102.74 and 100.90 seconds.
+
+- [x] Benchmark 1,000, 10,000 and 50,000 synthetic tracks on Windows. Record initial app startup with an empty database, two unchanged restarts, search and paging. OS caches were not flushed.
+- [x] Measure SQLite snapshot frequency, latency during offline artwork backfill, recovery position and server handoffs under simulated writer contention.
+- [x] Measure Auto DJ with growing histories, inspect SQLite query plans and check queue priority and repeat exclusions.
+- [x] Reconcile missing files without deleting references. Follow unique same-filesystem moves after a baseline scan and retain manual corrections. Windows tests cover restoration and incomplete scans.
+- [x] Skip unchanged MP3 inspection, support full startup rescans and refresh imported tags. Windows regression tests cover tag edits, manual corrections, moves and deletions.
+- [x] Compare first import, two full rescans and two incremental restarts at 1,000, 10,000 and 50,000 tracks on Windows.
+- [ ] Repeat scanner timings, tag edits, moves, deletions, manual corrections and full rescan checks on native macOS and Linux.
+- [ ] Repeat measurements on native macOS and Linux and with representative cover image processing. Check recovery accuracy and real handoff timing before changing snapshot frequency.
+- [x] Profile Auto DJ separately from SQLite aggregation before adding indexes. Recheck weights, exclusions, repeat avoidance and queue priority after any change.
+
+## Player interface
+
+- [x] Separate browser playback and ownership state from rendering in [app.js](gomusic/web/static/app.js). Move queue, library, Auto DJ and device controls into focused scripts as each area changes. Preserve the existing JavaScript stack and leave vendor bundles intact.
+- [x] Test navigation, reconnects and repeated view changes for duplicate listeners, timers and audio elements. Share the current track, progress, queue, prayer and Auto DJ state with the fullscreen view while retaining one audio owner.
+
+## Fullscreen Now Playing display
+
+Designed for a host connected to a TV or shared monitor, including the Mac mini. The host opens the shared player display with Fullscreen. The QR uses the first available LAN invitation.
+
+- [x] Show large cover art, song title, artist and playback progress.
+- [x] Show upcoming songs and whether Auto DJ is enabled.
+- [x] Show the LAN room QR code only when the host has enabled it in Admin. Keep it off by default.
+- [x] Show a prayer countdown during prayer pauses.
+- [x] Verify that opening the display does not take playback ownership or reconnect a speaker. Edge checks monitored outgoing commands and ownership with muted audio.
+- [ ] Repeat on Windows, macOS and Linux physical displays. Verify actual LAN QR scanning, room access, long titles, native fullscreen exit, real audio continuity and manual Bluetooth control.
+
+## Documentation and graph maintenance
+
+- [ ] Update [Architecture](docs/ARCHITECTURE.md), [Features](docs/FEATURES.md) and [Data flow](docs/DATA-FLOW.md) alongside affected changes. Refresh Graphify after structural changes and compare the resulting links with the source.
+- [ ] Review the 91 weakly connected nodes for real documentation gaps. Check the five inferred links around `create_app` and 16 around `Store` against callbacks, imports and tests before relying on them.
+- [ ] Investigate the graph's 254 dangling edges, 18 self-loops and 187 undirected edge collapses. Check extraction coverage for `tool_nav.js`, `pyproject.toml` and Windows install/run scripts. Distinguish repeated calls and external references from missing relationships. Keep generated output local.
+
+## Future — Dedicated playback (deferred)
+
+- [ ] Investigate why backend playback produced no audio on the Mac. Evaluate a dedicated browser player independent of the main interface, with ownership recovery and Admin health reporting. Preserve manual Bluetooth control.
+
+## Later milestones
+
+| Target | Planned work | Status |
+| --- | --- | --- |
+| Good to have | Live synchronized LRC lyrics, host timing review, alternative matches and background LRCLIB lookup | Implemented on develop. Further work and live checks are optional and do not block releases. |
+| 0.17.0 | Listening statistics for songs, artists, weekly requests and active requesters. Separate Auto DJ counts. | Implemented on develop using display names. Passive listeners are not recorded. |
+| 0.19.0 | Advanced library management. Indexed library health, reversible duplicate reviews, multi-song queue and playlist actions, host bulk editing, identification and confirmed removal. | Implemented on develop. Native Mac/Linux checks pending. |
+| 1.0.0 | Stability and production readiness, including recovery, upgrades, rollback and multi-device regression testing | Planned |
+
+## Product decisions to preserve
+
+- Maintain Windows, macOS and Linux as required host platforms across all releases. See the standing requirement and onboarding gaps above.
+
+- Keep GoMusic LAN-only. Preserve existing libraries, shared playlists, queues, history and settings across upgrades.
+- Keep Bluetooth speaker reconnection manual. Leave the admin password unchanged unless the user explicitly requests a change.
+- Keep the queue collaborative and manually reorderable. Queue voting was dropped.
+- Shared playlists serve as favourites. Avoid a separate Favourites section, extra playlist buttons in the library and a playlist source dropdown for Auto DJ.
+- Keep one shared, persistent Auto DJ switch under Up next. Default it to off and use the entire library. A user request waits for the current song to finish, including a DJ song. Play all queued requests before another DJ selection. Prayer pauses take priority.
+- Preserve the DJ weights of 30% user-request popularity, 25% least recently played, 20% playlist appearances, 15% recent artist requests and 10% rare plays. Exclude DJ picks from popularity. Avoid recent repeats and consecutive artists when alternatives exist.
+- Keep the installed yt-dlp version visible in Downloads even when the queue is empty. Exact YouTube IDs stay blocked. Likely matches require confirmation. Never automatically delete duplicates.
+
+## Delivered baseline
+
+| Version | Completed work |
+| --- | --- |
+| 0.8.3 | Downloader dependency update and installed version display |
+| 0.9.0 | Download retries, cancellation, diagnostics, persistent results, admin updater and prayer-lock fix |
+| 0.10.0–0.10.2 | Playback recovery, ownership handoff, admin health and device controls, Auto DJ switch and uninterrupted queue priority |
+| 0.12.0 | Combined the planned 0.11 history and playlist work with weighted Smart Auto DJ |
+| 0.13.0 | Duplicate download warnings and read-only admin scan |
+| 0.13.1 | In-player Listening History, loading placeholders and in-place filtering and pagination |
+| 0.14.0 | Persistent sections, loading feedback, paged library, search caching, toasts and mobile controls |
+| 0.15.0 | Background artwork matching, shared cache, thumbnail fallbacks and manual cover management |
+| 0.15.1 | Playback-aware artwork priority and host Admin progress |
+| 0.15.2 | Host Admin playback diagnostics and recent handoff reasons |
+
+## 0.14.0 — UI and performance polish
+
+Implemented and tested locally. Live verification remains open above.
+
+- [x] Make Playlists, Add Music, Fix Metadata and Admin open without a blank screen. Use Listening History as the reference. Keep the page structure visible while data loads.
+- [x] Show skeleton placeholders on first load. Keep existing content visible during refreshes, ignore stale responses, offer retry on failure and respect reduced-motion preferences.
+- [x] Cache repeated YouTube searches. Refresh download availability against the current library so cached results show newly downloaded songs correctly.
+- [x] Improve library search, sorting and rendering with large music collections. Measure responsiveness before and after changes.
+- [x] Add unobtrusive, accessible toast notifications for queue additions, download outcomes and removals.
+- [x] Improve mobile navigation and touch controls. Adapt long titles and the persistent playback bar for small screens.
+- [x] Restore each section's scroll position when users return, including browser Back and Forward.
+
+## 0.15.0 — Album artwork
+
+Implemented and tested locally. Online matching and live device verification remain open.
+
+- [x] Display local artwork in the player, library, queue, history and playlists.
+- [x] Check embedded art, then MusicBrainz releases and Cover Art Archive. Exclude YouTube thumbnails from covers.
+- [x] Cache shared images, load thumbnails lazily and show initials or a note for missing artwork.
+- [x] Support preview, upload, online refresh and reset in Fix Metadata. Preserve custom covers until reset.
+
+## 0.15.1 — Artwork processing
+
+- [x] Prioritize manual requests and corrections, current song, Up Next in order, new downloads and uploads, user-request popularity and the remaining library.
+- [x] Show progress and separate pending, covered, missing and delayed counts in host Admin.
+
+## Work log
+
+Add new entries first. Keep each entry brief and include the date, outcome, verification and next steps.
+
+- **2026-12-24** — Prepared isolated history cleanup for local branches and release tag. Verified 11 rewritten commits, removal of the shared hash and personal handoff, source equivalence on develop and bundle integrity. No application retest. Original checkout and remote remain unchanged. Remote replacement requires approval.
+
+- **2026-12-24** — Refreshed the history-free source ZIP and SHA-256 checksum. Checked archive integrity, file contents, local links, excluded paths and common credential patterns. No new runtime tests or publication. Keep the original repository private.
+
+- **2026-12-24** — Simplified README, moved detailed guides to technical.md and updated links. Removed shared Admin hash fallback. Legacy rooms without stored credentials now use localhost setup. Windows extracted source ZIP passed 97 tests, 15 subtests and 12 Node scripts. Checked local links and common credential patterns. Keep old history private. Hosted CI, native Mac/Linux and publication remain pending.
+
+- **2026-12-24** — Implemented multi-song actions across searches and pages. Windows passed 96 Python tests, 15 subtests and 12 Node scripts. Muted Edge at phone width passed playlist creation and append, editing, removal cancellation and ordered playback. Confirmed deletion and background identification covered with disposable files and mocked lookup tests. Graphify refreshed. Verified the missing queue route to enqueue_many link in source. Native Mac/Linux, physical phones and live lookup remain open.
+
+- **2026-12-22** — Added host Admin library health and reversible duplicate preferences with stale review protection. Windows passed 93 tests, 15 subtests, 11 Node scripts, disposable upgrade/restart/restore and muted Edge at phone width for review, reload, undo and logout. Graphify refreshed. Source confirms the Admin call to LibraryQueries.review_duplicate missing from the graph. Index only, no audio corruption test or automatic cleanup. Native Mac/Linux checks remain open.
+
+- **2026-12-22** — Reproduced and fixed concurrent ownership broadcasts and stale join replies. Windows passed 92 Python tests, 15 subtests and 11 Node scripts. Muted Chrome/Edge recovery passed after the harness waited for media duration before seeking. Refreshed Graphify. Spontaneous Mac transfers, physical network loss and multi-device audio remain unverified.
+
+- **2026-12-22** — Added tests/room_restart.py and wired it into platform CI. Windows editable install passed loopback migration, queue persistence, restored audio delivery and SQLite integrity. Storage, playback and recovery passed 19 tests and 4 subtests. Hosted CI, native Mac/Linux, installer upgrades and service restarts remain open.
+
+- **2026-12-22** — Refreshed local Graphify code graph (1,415 nodes, 2,988 edges). Verified create_app calls register_lyrics against source. No import cycles detected. Documentation semantics and labels were not refreshed. No symbols extracted from pyproject.toml or Windows install.ps1 and service.ps1.
+
+- **2026-12-22** — Updated resume.md for session handoff. Checked develop HEAD, priorities and previous test results. No runtime changes or retest. Native reliability checks and library workflow planning remain open.
+
+- **2026-12-22** — Dropped scheduled music playback. Reviewed the remaining milestones and existing duplicate scan. Advanced library management is next for feature planning. Native database and playback checks remain open. Roadmap only, no runtime tests.
+
+- **2026-12-22** — Reclassified live lyrics as good to have. Reviewed priorities and milestones. Database and playback recovery remain first, with scheduled playback the next planned feature. Planning only, no runtime changes or tests. Native checks remain open.
+
+- **2026-12-22** — Implemented host lyric preview, per-song timing, review status and reversible background match selection. Windows passed 91 Python tests, 15 subtests, 10 Node scripts and muted Edge with simulated matches, including phone width. Live LRCLIB, vocal alignment, macOS, Linux and multi-device checks remain open.
+
+- **2026-12-22** — Added an opt-in LRCLIB worker after library publication and download confirmation. Windows passed 88 Python tests, 15 subtests and ten Node scripts. With LRCLIB blocked in a simulation, the song entered Up Next and a second download completed. Existing files are preserved. Jobs are in memory. Live provider and native Mac/Linux checks remain open.
+
+- **2026-12-22** — Checked local LRC naming, LRCGET and LRCLIB documentation. Suggested batch lookup now and optional integrated matching later. No lyrics fetched or application changes made. Coverage and timing for specific recordings remain unverified.
+
+- **2026-12-22** — Added optional YouTube packages, guided setup and local Admin creation, service scripts, CI configuration, local LRC lyrics, listening charts and guides. Windows base and YouTube environments each passed 85 Python tests and 15 subtests. Ten Node scripts passed. Verified installed base MP3 delivery and muted Edge setup, login, paused seeking, fullscreen lyrics and chart rendering. Simulated task registration and systemd unit creation and removal. Hosted CI, native services, Mac/Linux, physical playback and live downloads remain open. No deployment.
+
+- **2026-12-22** — Reviewed remaining development and later milestones. Recommend letting local playback start without YouTube tools, then improving onboarding and automated platform checks. Planning only. No application changes or tests rerun.
+
+- **2026-12-22** — Implemented host Fullscreen, shared player scripts, Store query groups, launcher cleanup and Auto DJ changes. Paired Windows medians at 50k tracks were 1502 ms before and 1211 ms after. Passed 76 Python tests, 15 subtests and nine Node scripts. Muted Edge checked artwork backfill, navigation, repeated opens with stable audio, interval and socket listener counts, simulated LAN QR toggles, fallback, prayer countdown, ownership and recovery. Native Mac/Linux, physical devices and real LAN checks remain open.
+
+- **2026-12-22** — Reviewed remaining development against the Windows baseline. Recommend profiling Auto DJ database and Python selection costs separately, then preparing shared player state. Planning only. No tests rerun or priorities changed.
+
+- **2026-12-22** — Added incremental inspection and imported tag refresh with manual and resolved names preserved. Added `--full-rescan` and fixed help triggering installer checks. Verified installed help, 73 Python tests, 15 subtests, eight Node scripts and 15 Windows startup measurements. Synthetic results are in the performance guide. Same-size edits preserving timestamps need full inspection. Real libraries and native Mac/Linux remain open.
+
+- **2026-12-22** — Fixed stale library and playback entries after external moves and deletions. Windows passed 70 Python tests, 15 subtests, eight Node scripts and a muted Edge playlist save and queue check. Updated the guides. Missing songs remain recoverable. Ambiguous moves can get new IDs. Native Mac/Linux, external tag refresh and repeat benchmarks remain open.
+
+- **2026-12-22** — Windows verification passed with disposable data and muted headless Chrome and Edge. Overlapping drags converged on the winning order. After process termination and restart, Edge restored the paused DJ track at 17 seconds and both requests in order. Playback advanced on track end. Passed 68 Python tests with 15 subtests and eight Node scripts. The initial artwork refresh test failed with online artwork disabled and passed under defaults. Native Mac/Linux, installer upgrades and physical multi-device checks remain open.
+
+- **2026-12-22** — No matching session checkpoint. Checked the handoff, roadmap and uncommitted work on develop. No tests rerun. Native database and playback recovery checks remain open.
+
+- **2026-12-21** — Completed the Windows performance baseline with disposable libraries. Verified nine startup runs, 120 playback snapshots, 18 handoffs, search timings and DJ plans. External moves and deletes left old entries. Added repeatable scripts and results. Native Mac/Linux and real artwork workloads remain open. No application behavior changed.
+
+- **2026-12-21** — Extracted playback and queue handlers. All 56 HTTP rules and 13 Socket.IO registrations matched. Windows passed 68 tests, 15 subtests, eight Node simulations and two muted Edge contexts covering handoffs, prayer resume, reconnect and stale reorder. Verified portable source listing and code graph imports. Native Mac/Linux, packaged execution, real devices and audible output remain open.
+
+- **2026-12-21** — Extracted prayer routes. All 56 Flask rules matched. Windows passed 66 Python tests, 15 subtests and eight Node simulations. Verified portable source listing and refreshed the code graph with no import cycles detected. Schedule data was simulated. Live MoRA, packaged execution, macOS and Linux remain open. Playback and queue events are next.
+
+- **2026-12-21** — Moved library, media and history routes. All 56 Flask rules matched. Windows passed 64 tests, 15 subtests and eight Node simulations. Checked byte ranges, deletion events, deferred tags, simulated metadata lookup, portable source listing and code graph imports. No live downloads, packaged execution or native Mac/Linux checks. Prayer routes are next.
+
+- **2026-12-21** — Moved Admin routes and added isolated session and simulated Bluetooth tests. All 56 Flask rules matched. Windows passed 61 tests, 15 subtests and eight Node simulations. Checked portable file selection and hash removal in memory. Refreshed code graph with no import cycles detected. Live devices, service restart, packaged execution, Linux and macOS remain open. Library and history are next.
+
+- **2026-12-21** — Extracted nine download-related routes. All 56 Flask rules matched. Windows passed 59 Python tests, 15 subtests and eight Node simulations. Verified simulated queue notifications, update blocking, cache invalidation, legacy import and portable source listing. Code graph refreshed without detected import cycles. Live YouTube, package updates, portable execution, macOS and Linux remain unverified.
+
+- **2026-12-21** — Extracted playlist registration. All 56 Flask rules matched before and after. Windows passed 57 Python tests, 15 subtests and eight Node simulations. Verified portable source listing and refreshed the code graph with no import cycles detected. Native Mac, Linux and packaged execution remain untested. Downloads are next.
+
+- **2026-12-21** — Added restart and prayer handoff regression tests. Windows passed 56 Python tests, 15 subtests and eight Node simulations. Two muted Edge contexts passed refresh, socket reconnection, DJ queue retention, prayer transfer and stale drag checks with synthetic media. No playback policy changes. Physical devices, audible output, network loss and native service restarts remain open.
+
+- **2026-12-21** — Moved development guidance to Windows and fixed SQLite connection cleanup after commit and rollback. Reproduced WinError 32 before the fix. Added file release, stale playlist and two-client queue tests. Fresh Windows environment passed pip check, 54 Python tests, 11 subtests, eight Node simulations and synthetic migration, reopen and restore checks. Native Linux, macOS, installer and live browser checks remain open.
+
+- **2026-12-21** — Reordered the roadmap after the architecture review. SQLite cleanup and live verification lead, followed by incremental backend work, benchmarks, player separation and fullscreen. Checked prior tasks, release targets, decisions and log history were retained. Planning only. Implementation and native verification remain open.
+
+- **2026-12-21** — Traced create_app and Store through Graphify and source. Windows temporary room rejected stale playlist edits/deletes and stale queue order. Reproduced WinError 32 during DB cleanup and isolated delayed close after Store.queue until garbage collection. Recommend explicit connection closure with transaction tests. No runtime changes, performance measurements or live handoff checks.
+
+- **2026-12-21** — Rebuilt local Graphify HTML, JSON and report. Verified all 2,507 exported links across 1,151 nodes. Raw extraction flagged 254 dangling edges, 18 self-loops and 187 undirected collapses. Verify inferred links against source. Agent token usage unavailable.
+
+- **2026-12-21** — Verified Windows host sidebar in headless Edge on loopback port 5556 with a temporary room. Display matched ipconfig, registration retained loopback, host capability true and /admin returned 200. No admin login, remote guest, Linux or Mac test.
+
+- **2026-12-21** — Fresh Windows session resolved native node.exe before node.cmd. Direct launch and all 12 Context Mode checks passed, including hooks and MCP. No further PATH changes needed for this session.
+
+- **2026-12-21** — Confirmed machine PATH contains Node twice and Codex shell PATH omits it. Temporary PATH restored native launch. Verified daemon restart command in CLI help. Restart and fresh-session check pending.
+
+- **2026-12-21** — Retested after Node path changes. Live Context Mode resume and all 12 doctor checks passed, including MCP and hook round trip. Direct native node lookup still fails in the Windows tool shell. No configuration changes.
+
+- **2026-12-21** — Context Mode MCP unavailable in this Windows session. Direct node launch reproduced WinError 2 despite the shell launcher. Absolute node.exe path passed MCP initialization. Native PATH fix and reconnect pending. No configuration changed.
+
+- **2026-12-21** — Host sidebar now prefers the room LAN address over loopback. Guest IPs, stored addresses and permissions are unchanged. Documented display_ip in Data flow. Approved Windows development exception, 15 room and host audio tests passed with simulated addresses, JS syntax passed. Live browser, multi-device, Linux and macOS checks remain open.
+
+- **2026-12-21** — Added a user-wide Windows node.cmd launcher outside the repo. Verified Node resolution in GoMusic and the user home directory without PATH edits. Context Mode and Ponytail manual probes exited 0. Automatic hook status remains unconfirmed.
+
+- **2026-12-21** — Retested Windows hooks. Fresh shell still cannot resolve node. With a temporary PATH and project context, manual Context Mode and Ponytail probes exited 0. RTK also exited 0. Automatic hook execution remains unverified. No persistent settings changed.
+
+- **2026-12-21** — Investigated Codex hook failures on Windows. Context Mode and Ponytail invoke node. Node works by absolute path and is on machine PATH but absent from this shell PATH. No hook stderr found. Recheck after restarting Codex. No configuration changes.
+
+- **2026-12-21** — Added [architecture](docs/ARCHITECTURE.md), [features](docs/FEATURES.md) and [data flow](docs/DATA-FLOW.md) guides and linked maintenance instructions from AGENTS.md. Checked source handlers, links and test paths on Windows (WSL unavailable). Documentation only. Runtime and live checks remain outstanding.
+
+- **2026-12-21** — Reviewed README, agent instructions, roadmap and handoff for AI onboarding. Feature descriptions and repository layout exist. A guide tracing features through code and tests remains a gap. Documentation review only.
+
+- **2026-12-16** — Confirmed both Windows launchers in the preview ZIP and original builder already pass Python `-B`. Checked interpreter help for bytecode behavior. No code change. The native WinError 19 traceback is still needed to identify the failed write.
+
+- **2026-12-16** — Investigated reported Windows startup WinError 19. Rebuilt the private USB preview with a Data write check and explicit LOCAL option for a separate PC library. Passed 44 Python tests, 11 subtests, ZIP and checksum checks. Wine simulated write protection and streamed a synthetic MP3 from disposable PC storage. Native failing path and physical USB retry remain unconfirmed. Linux and macOS unchanged.
+
+- **2026-12-16** — Built the private Windows x64 USB preview from develop with separate local and LAN launchers and drive-relative Data. Stable remains 0.15.2. Passed 43 Python tests, 11 subtests, eight Node scripts, ZIP and checksum checks. Under Wine, checked Admin login, Windows dependencies, media tools and synthetic MP3 streaming on loopback 5556. Native Windows USB relocation, browser launch, physical audio, firewall and LAN joins remain open. Mac and Linux installation paths unchanged.
+
+- **2026-12-16** — Stopped the Linux pilot on request. Confirmed Chrome exited, port 5556 had no listener and the pilot database remained in place.
+
+- **2026-12-16** — User confirmed the PIN-protected pilot worked from a second device over Wi-Fi on port 5556. Two independent LAN hosts and physical audio routing remain unverified. Pilot left running.
+
+- **2026-12-16** — Reproduced the Wi-Fi refusal from the loopback-only pilot. With user approval, enabled a guest PIN and relaunched the same pilot for LAN access on 5556. Verified the Wi-Fi URL locally and confirmed a simulated guest redirects to join and gets 401 for the queue. Physical second-device access remains unverified.
+
+- **2026-12-16** — Launched an isolated Linux pilot on 127.0.0.1 port 5556 with a fresh Chrome profile and room. Verified onboarding markup and successful browser audio discovery request. Left running for user onboarding and physical playback checks.
+
+- **2026-12-16** — Linux native discovery reported Built-in Audio Analog Stereo as the sole real output and default. In isolated Chrome and PulseAudio on loopback, switched between two virtual outputs using onboarding and Admin. The test tone peaked at 2799 on Studio and 0 on Desk. Confirmed the saved selection after recreating the app. Physical playback, Bluetooth and other OS checks remain open.
+
+- **2026-12-16** — Added a host-only onboarding and Admin picker for Windows Core Audio, macOS SwitchAudioSource and Linux pactl. Verified the published Pycaw API and Windows-only dependency in the wheel. Linux passed pip check, 42 Python tests, 11 subtests and eight Node simulations. Muted Chrome verified setup, saved selection, Admin changes and guest isolation with simulated devices. All three native adapters were mocked. Real speakers, Bluetooth and native Windows and Mac trials remain open. No deployment.
+
+- **2026-12-16** — Checked Windows launcher and browser output controls. Device selection requires host Admin access and browser support. First-run selection and native Windows verification remain open. Source inspection only.
+
+- **2026-12-16** — Made room QR invitations opt-in per room in host Admin. Disabled rooms reject QR requests and keep their guest PIN settings. Four room tests passed, including persistence. Muted Linux Chrome verified default off, enable, disable, guest join and PIN rotation on loopback. No device scans, native Windows or Mac checks or deployment.
+
+- **2026-12-16** — Implemented room names, optional PINs, invitations, busy port handling, directory locks and browser audio preferences on develop. Linux passed pip check, 37 Python tests, 11 subtests, eight Node simulations and Mac launcher syntax. Muted Chrome on loopback with simulated identities verified Admin, QR display, guest join and revocation, default output saving and a test tone. Real LANs, phone scans, speakers and native Mac and Windows checks remain open. No deployment.
+
+- **2026-12-16** — Reviewed server binding and Mac speaker settings with Graphify and source inspection. Recorded office hosting and speaker selection scenarios for planning. No runtime changes, LAN tests or speaker connections.
+
+- **2026-12-16** — Separated shared core, platform tools, web assets and release documents on develop. Added Windows and Linux install and run scripts. Preserved legacy imports, Mac launch paths, URLs and data defaults. Linux passed 33 Python tests, 11 subtests, seven Node simulations and documentation link checks. Verified the wheel outside the checkout, both CLI help commands and a fresh Linux script install in a path with spaces. Muted Chrome joined, uploaded two generated MP3s, navigated to History and advanced playback. Native Windows and Mac checks, login services and real playback are outstanding. No deployment.
+
+- **2026-12-16** — Checked tracked paths and platform branches. Shared code still includes OS setup and Mac Bluetooth logic. Release metadata and notes span the root, package and docs. Inspection only, no restructuring or runtime tests.
+
+- **2026-12-16** — Traced Home queue requests through Socket.IO, playback ownership and browser MP3 playback using Graphify and source checks. No runtime changes or live device tests. The Mac handoff trigger remains open.
+
+- **2026-12-16** — Configured Graphify to recognize macOS .command scripts as shell files. Confirmed all five launch and setup scripts in the Linux scan. Generated graphs stay local and ignored by Git. No runtime changes or native platform tests.
+
+- **2026-12-16** — Moved Mac commands to scripts/macos, the setup guide to docs/macos.md and Node simulations to tests/browser. Preserved root run.command for existing services and pinned command files to LF. Linux passed 31 Python tests, 11 subtests, seven Node scripts, Bash syntax, documentation links and simulated launches through both Mac paths. Native Mac installation and login, Windows PowerShell and real audio remain unverified. No deployment.
+
+- **2026-12-16** — Verified Git integrity, ignored development data and the v0.15.2 tag on main. Package metadata, installed version, README, roadmap and changelog agree. Corrected the README history claim. Documentation only, no release or test rerun. No remote is configured. Reconcile upstream history before publishing.
+
+- **2026-12-16** — Confirmed the permanent Linux checkout on develop and local v0.15.2 baseline. Fresh editable install passed pip check, 31 Python tests with 11 subtests and seven Node scripts. Muted headless Chrome joined on loopback port 5556, uploaded two synthetic MP3s, kept playing across History navigation and advanced to track two as owner. Anonymous diagnostics returned 401. Stopped the server. Audible playback, authenticated browser diagnostics, LAN handoff and native Windows and Mac checks remain open.
+- **2026-12-16** — Staged a 71-file private source snapshot for Linux with a local v0.15.2 baseline, develop branch, ignore rules and resume.md. Verified source hashes and seven Node scripts. The previous workspace could not write the permanent Projects directory. Confirm the checkout location and validate fresh Linux installation and audio next.
+- **2026-12-16** — Identified the next step as verifying the original Git history and creating a private, source-only 0.15.2 baseline off the production host. Checked version declarations. No baseline created or deployment performed.
+- **2026-12-16** — Reviewed production separation. Mac service setup points to this folder and the launcher sets the production data path. Git history was unavailable through the mount. Recommended an isolated development checkout, test data and port, with versioned deployments. No repository or service changes.
+- **2026-12-16** — Made three-platform hosting a standing requirement in AGENTS.md and this roadmap. Updated the README walkthrough and recorded onboarding gaps. Checked Linux tools, simulated package manager selection and verified source-launch data defaults. Clean installs, services, browsers and multi-device audio remain unverified. Documentation only.
+- **2026-12-16** — Added 0.15.2 playback diagnostics without changing election or handoff policy. Passed 31 Python tests and seven Node scripts, covering simulated disconnects, long renewal gaps, host access and panel polling. The live Mac trigger remains unverified.
+- **2026-12-15** — Handoff occurs intermittently across menus. Reviewed all ownership changes. A guest can inherit playback on host disconnect or explicit promotion. Menu sockets alone do not join playback. The server lacks handoff reason logging, so the triggering event remains unverified. No runtime changes.
+- **2026-12-15** — User reports the playback bar stays visible during handoff. Verified remote browsers also display progress and audio requires ownership. Live player membership during the transfer is still unknown. No runtime changes.
+- **2026-12-15** — User confirmed immediate audio transfer to another device on leaving Home. Reviewed election and navigation paths. A lease timeout alone does not reorder players. Check footer persistence and main socket disconnects during a live menu click. No runtime changes.
+- **2026-12-15** — Deferred dedicated Mac playback. Traced menu navigation, ownership and reconnection. The Home badge hides when navigating. An actual drop in priority during a menu click remains unconfirmed without a live connection trace. No runtime changes.
+- **2026-12-15** — Traced queue advancement and ownership. In-app navigation retains the player. Reloading on a standalone tool route unloads it. Code inspection only, live Mac playback remains unverified.
+- **2026-12-15** — Implemented 0.15.1 artwork priority and Admin monitoring. Passed 29 Python tests and seven Node scripts, including queue reordering, retry delays, access checks and hidden-panel polling. Checked priority on 10,000 synthetic tracks. Live Mac backfill and browser checks remain open.
+- **2026-12-15** — Verified artwork processing order against the worker query and database defaults. Manual requests and metadata corrections precede initial lookups, then eligible retries. No scheduling changes or live queue inspection.
+- **2026-12-15** — Implemented 0.15.0 artwork and updated installation and release notes. Passed 27 Python tests and six Node scripts. A synthetic 10,000-track upgrade preserved all track rows and the original first-page payload. Online services were simulated because the sandbox could not resolve MusicBrainz. Live verification remains open.
+- **2026-12-15** — Reviewed MusicBrainz and Cover Art Archive API documentation. Proposed matching recordings to release covers and skipping YouTube thumbnails. Artwork rights and real library match quality remain to be checked. No code changes.
+- **2026-12-15** — Outlined 0.15.0 artwork sources, cached thumbnails and fixed-size fallbacks after reviewing the player and library. Planning only. Live 0.14.0 checks remain open.
+- **2026-12-15** — Implemented 0.14.0 and updated release notes. Passed 21 Python tests and five Node scripts including simulated delayed responses, retry and navigation. Initial 10,000-song alphabetical query plus JSON encoding fell from 171 ms to 2.4 ms for the first 80 songs. Browser launch was unavailable in the sandbox. Mac restart, audio, mobile layout and live downloads remain unverified.
+- **2026-12-15** — Added this roadmap, repository-wide agent instructions and a README link. Checked the baseline against the version files and release notes. Documentation only. Next planned work is 0.14.0 UI and performance polish.
+
+## Project references
+
+[Release history](release/CHANGELOG.md) · [Upgrade journal](release/UPGRADE-JOURNAL.md) · [Versioning policy](release/VERSIONING.md) · [Mac setup](docs/macos.md)
