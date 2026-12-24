@@ -2,9 +2,11 @@
 
 GoMusic lets everyone on the same local network add songs to one shared queue. Run it on the computer connected to your speakers. Guests join from a phone or laptop using a browser.
 
-**Current release** [0.15.2](release/CHANGELOG.md). This README describes the development branch.
+**Windows 10/11 x64** [Download GoMusic v0.16.0-beta.1](https://github.com/scarliere/GoMusic/releases/tag/v0.16.0-beta.1). Extract the entire portable ZIP to a writable folder and open **Start GoMusic.cmd**. Create your Admin password in the console. No Python or media tool installation is needed. The beta is unsigned.
 
-## Quick start
+For guest access, set a room PIN, stop the local server with Ctrl+C and open **Start GoMusic LAN.cmd** on a trusted network. See [portable setup and upgrades](technical.md#portable-windows-preview-on-develop).
+
+## Run from source
 
 Download or clone the repository, then open a terminal in the folder containing `pyproject.toml`. Windows and Linux need Python 3.10 or newer with pip and virtual environments.
 

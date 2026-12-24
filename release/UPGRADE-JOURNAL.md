@@ -2,6 +2,12 @@
 
 This is the narrative record of how GoMusic evolves. The changelog answers *what shipped*; this journal records *why it changed, how compatibility was protected, and what operators should observe after upgrading*.
 
+## 0.16.0-beta.1 - 2026-12-24
+
+The first public portable beta bundles the Windows runtime and media tools so a host can start a room without an installer. This is a separate foreground server. Stop any previous server or login service before switching. Do not run both against one room. No service is installed or restarted automatically.
+
+Keep the previous folder and a stopped backup. Extract to a new writable location, copy the complete stopped Data directory and start locally. Stored room credentials and portable .admin files carry over. Set a new password if prompted. The database migrates automatically for library availability, lyric edits and duplicate reviews. Confirm that the expected library, playlists and queue appear, test a local MP3 and check room access before enabling LAN mode. For rollback, stop the beta and use the previous software and its original data. Later beta edits will remain in the beta folder.
+
 ## 0.15.0 — Album artwork
 
 Video previews often show unrelated pictures. A background worker now checks embedded art and searches MusicBrainz by artist and title. It checks duration when known, filters recording variants and prefers official albums over singles. The Cover Art Archive supplies release group images. No automated match is guaranteed. Fix Metadata lets users choose a different cover without changing MP3s.

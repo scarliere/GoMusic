@@ -1,6 +1,6 @@
-GoMusic Portable - private development preview for Windows 10/11 x64
+GoMusic {VERSION} - Portable for Windows 10/11 x64
 
-1. Extract the whole GoMusic folder to a writable USB drive. A short path like
+1. Extract the whole GoMusic folder to a writable folder or USB drive. A short path like
    E:\GoMusic is best. Do not run inside the ZIP. Keep Runtime together.
 2. Double-click Start GoMusic.cmd for local use. On first launch, type a new
    Admin password twice in the console. Characters are hidden as you type.
@@ -40,8 +40,11 @@ Components
   Python 3.13.17 x64   https://www.python.org/downloads/release/python-31317/
   FFmpeg 9.1           https://github.com/GyanD/codexffmpeg/releases/tag/9.1
   FFmpeg source        https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
+  Chromaprint 1.6.2    https://github.com/acoustid/chromaprint/tree/v1.6.2
   Deno 2.9.9           https://github.com/denoland/deno/tree/v2.9.9
   Python packages      Runtime\dependencies.txt
 Licenses are included in Runtime and the Python package metadata.
-This preview is for private testing. It is unsigned. Use it only on PCs
+Fingerprint lookup requires your own ACOUSTID_API_KEY environment variable.
+Local MP3 playback requires no API key. A current web browser is required.
+This beta is unsigned. Use it only on PCs
 where you have permission to run portable software.

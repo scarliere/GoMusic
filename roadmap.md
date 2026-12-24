@@ -1,6 +1,6 @@
 # GoMusic roadmap
 
-**Current release** 0.15.2 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-24
+**Stable** 0.15.2 / **Windows prerelease** 0.16.0-beta.1 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-24
 
 Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
 
@@ -208,6 +208,8 @@ Implemented and tested locally. Online matching and live device verification rem
 ## Work log
 
 Add new entries first. Keep each entry brief and include the date, outcome, verification and next steps.
+
+- **2026-12-24** - Built Windows x64 portable 0.16.0-beta.1. Windows passed 97 Python tests, 15 subtests, 12 Node scripts and disposable upgrade/restart/restore. Extracted runtime passed pip check, 40 package versions, FFmpeg, FFprobe, Deno, Chromaprint, synthetic MP3 fingerprinting, local Admin login and HTTP streaming. Physical USB relocation, speakers and live download tests remain open. No production upgrade.
 
 - **2026-12-24** — Prepared isolated history cleanup for local branches and release tag. Verified 11 rewritten commits, removal of the shared hash and personal handoff, source equivalence on develop and bundle integrity. No application retest. Original checkout and remote remain unchanged. Remote replacement requires approval.
 

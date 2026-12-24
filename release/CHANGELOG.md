@@ -2,6 +2,19 @@
 
 All notable GoMusic changes are recorded here. Versions follow [GoMusic's `X.Y.Z` policy](VERSIONING.md).
 
+## [0.16.0-beta.1] - 2026-12-24
+
+Windows 10/11 x64 portable prerelease. Includes Python 3.13.17, FFmpeg and FFprobe 9.1, Deno 2.9.9, Chromaprint 1.6.2 and the pinned Python packages. Extract before running. Requires a browser. Unsigned.
+
+- Select across searches, queue in order, add to playlists and review duplicate pairs.
+- Check library health, edit metadata in batches and re-identify songs in the background.
+- Use fullscreen playback, timed lyrics with optional LRCLIB lookup, listening statistics and improved handoffs.
+- Create a local Admin password for rooms without saved credentials. The shared password has been removed.
+
+Verified the extracted Windows runtime with synthetic audio, local login, fingerprinting and streaming. Physical USB moves, speaker output and live downloads remain unverified.
+
+Stop the old server and copy its complete Data folder to a fresh extraction. SQLite upgrades on launch. Verify login, library, queue and playback. Roll back by stopping the beta and starting the previous untouched copy. See the [upgrade journal](UPGRADE-JOURNAL.md).
+
 ## [0.15.2] — 2026-12-16
 
 Host Admin now shows recent ownership changes, Socket.IO disconnect reasons when available, playback permission grants, long renewal gaps and the host's last reported section. The server keeps the last 50 events in memory. Opening the panel starts a three-second refresh cycle. Closing or hiding it stops polling.

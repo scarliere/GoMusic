@@ -1,4 +1,4 @@
-"""Build the private Windows x64 USB preview with Python 3.11+ from the project root."""
+"""Build the portable Windows x64 release with Python 3.11+ from the project root."""
 import hashlib
 from pathlib import Path
 import re
@@ -14,7 +14,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 HERE = Path(__file__).resolve().parent
 CACHE = Path("build/windows")
 VERSION = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
-OUTPUT = Path(f"dist/GoMusic-{VERSION}-Windows-x64-Portable-Preview.zip")
+OUTPUT = Path(f"dist/GoMusic-{VERSION}-Windows-x64-Portable.zip")
 
 
 def digest(path):
@@ -48,6 +48,17 @@ def build(root):
                                ("LICENSE", "ffmpeg-LICENSE.txt"), ("README.txt", "ffmpeg-README.txt")):
             with archive.open("ffmpeg-9.1-essentials_build/" + source) as src, (runtime / target).open("wb") as out:
                 shutil.copyfileobj(src, out)
+
+    fpcalc = fetch("fpcalc.zip",
+                   "https://github.com/acoustid/chromaprint/releases/download/v1.6.2/chromaprint-fpcalc-1.6.2-windows-x86_64.zip",
+                   "b74369726676670af3ab0eadff45f960cf969fdf4a87a971ba37eaf8d530e874")
+    with ZipFile(fpcalc) as archive, (runtime / "fpcalc.exe").open("wb") as out:
+        with archive.open("chromaprint-fpcalc-1.6.2-windows-x86_64/fpcalc.exe") as src:
+            shutil.copyfileobj(src, out)
+    license_file = fetch("chromaprint-license.txt",
+                         "https://raw.githubusercontent.com/acoustid/chromaprint/v1.6.2/LICENSE.md",
+                         "562cfe59627e0c4e8e3b066f3ff2e9736f83811ffe4c6c2c7796595aa7595ebd")
+    shutil.copyfile(license_file, runtime / "chromaprint-LICENSE.txt")
 
     deno = fetch("deno.tgz", "https://registry.npmjs.org/@deno/win32-x64/-/win32-x64-2.9.9.tgz",
                  "d1a9d1a73fb56c89e2bcd41b7de547a097452bc8a03f25969d1d76c74222010e")
@@ -88,7 +99,8 @@ def build(root):
         else:
             shutil.copyfile(path, dest)
     shutil.copyfile(HERE / "portable.py", runtime / "portable.py")
-    shutil.copyfile(HERE / "portable-readme.txt", root / "READ ME FIRST.txt")
+    guide = (HERE / "portable-readme.txt").read_text(encoding="utf8")
+    (root / "READ ME FIRST.txt").write_text(guide.replace("{VERSION}", VERSION), encoding="utf8")
     shutil.copyfile("LICENSE", root / "LICENSE.txt")
     for suffix, host in (("", "127.0.0.1"), (" LAN", "0.0.0.0")):
         command = f'''@echo off

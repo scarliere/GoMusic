@@ -34,7 +34,7 @@ For LAN use, configure a room PIN locally, stop the server with Ctrl+C and launc
 
 If Windows blocks writes at startup (WinError 19), press Enter and copy the stopped folder including `Data` to a writable drive. Typing `LOCAL` instead uses a separate persistent library under `%LOCALAPPDATA%\GoMusicPortable\Data` shared by portable copies for that Windows user. It never syncs back to USB.
 
-The private preview targets Windows 10/11 x64 with a browser and permission to run USB software. It includes Python, media utilities and Python dependencies. No installation is needed for local music. See [portable instructions](scripts/windows/portable-readme.txt). To rebuild from a clean checkout with Python 3.11+, Git, pip and internet access, run `python scripts/windows/build_portable.py` after the tests. The builder verifies its pinned downloads and writes the archive and SHA-256 to `dist/`.
+The portable beta targets Windows 10/11 x64 with a browser and permission to run USB software. It includes Python, FFmpeg, FFprobe, Deno, Chromaprint fpcalc and the Python dependencies. AcoustID requires a user-provided `ACOUSTID_API_KEY`. Local MP3 playback works without a key. No installation is needed for local music. See [portable instructions](scripts/windows/portable-readme.txt). To rebuild from a clean checkout with Python 3.11+, Git, pip and internet access, run `python scripts/windows/build_portable.py` after the tests. The builder verifies its pinned downloads and writes the archive and SHA-256 to `dist/`.
 
 ### macOS
 
