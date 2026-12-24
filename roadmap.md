@@ -209,6 +209,8 @@ Implemented and tested locally. Online matching and live device verification rem
 
 Add new entries first. Keep each entry brief and include the date, outcome, verification and next steps.
 
+- **2026-12-24** - Published [GoMusic v0.16.0-beta.1](https://github.com/scarliere/GoMusic/releases/tag/v0.16.0-beta.1) at be04696. Verified both asset digests and unauthenticated ZIP range download. Hosted Linux passed. Windows embedded artwork failed and macOS upgrade timed out on run 51533915792. Resolved temporary paths in the artwork fixture and isolated loopback tests from LAN discovery. Eight artwork tests, embedded cover delivery from the extracted beta and the upgrade smoke passed locally. Hosted retry pending. No production upgrade.
+
 - **2026-12-24** - Built Windows x64 portable 0.16.0-beta.1. Windows passed 97 Python tests, 15 subtests, 12 Node scripts and disposable upgrade/restart/restore. Extracted runtime passed pip check, 40 package versions, FFmpeg, FFprobe, Deno, Chromaprint, synthetic MP3 fingerprinting, local Admin login and HTTP streaming. Physical USB relocation, speakers and live download tests remain open. No production upgrade.
 
 - **2026-12-24** — Prepared isolated history cleanup for local branches and release tag. Verified 11 rewritten commits, removal of the shared hash and personal handoff, source equivalence on develop and bundle integrity. No application retest. Original checkout and remote remain unchanged. Remote replacement requires approval.

@@ -22,7 +22,7 @@ class ArtTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        root = Path(temp.name)
+        root = Path(temp.name).resolve()
         with patch("gomusic.app.host_addresses", return_value={"127.0.0.1"}):
             app, socket = create_app(root, testing=True)
         self.client = app.test_client()

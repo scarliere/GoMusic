@@ -7,6 +7,7 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
+from unittest.mock import patch
 
 import requests
 from werkzeug.serving import make_server
@@ -37,7 +38,8 @@ def seed(room):
 
 def check(room, phase):
     host, port = "127.0.0.1", 5556
-    app, _ = create_app(room, testing=True, host=host, port=port)
+    with patch("gomusic.app.host_addresses", return_value={host}):
+        app, _ = create_app(room, testing=True, host=host, port=port)
     base = f"http://{host}:{port}"
     with make_server(host, port, app) as server, requests.Session() as client:
         client.trust_env = False
