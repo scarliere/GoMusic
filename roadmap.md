@@ -1,6 +1,6 @@
 # GoMusic roadmap
 
-**Stable** 0.17.0 local / **GitHub Latest** 0.16.0 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-25
+**Stable** 0.17.0 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-26
 
 Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
 
@@ -206,6 +206,8 @@ Implemented and tested locally. Online matching and live device verification rem
 - [x] Show progress and separate pending, covered, missing and delayed counts in host Admin.
 
 ## Work log
+
+- **2026-12-26** - Published stable v0.17.0 as GitHub Latest. Verified both Windows downloads and SHA-256 files against GitHub, hosted Windows/macOS/Linux checks, isolated Setup reinstall/uninstall and room retention, portable v0.16.0 upgrade/restart and both launcher rename checks using a browser stand-in. Unsigned. Physical playback and multi-device checks remain open.
 
 - **2026-12-25** - Prepared local stable 0.17.0 for main with album recovery, Admin diagnostics, the prayer switch and lyric timing changes. Verified matching versions, 166 Python tests, 15 subtests, 13 Node scripts and diff checks on Windows. Packaging, GitHub publication and native Mac/Linux checks remain pending.
 
