@@ -207,7 +207,7 @@ Implemented and tested locally. Online matching and live device verification rem
 
 ## Work log
 
-- **2026-12-26** - Built stable 0.18.0 with a pinned Ed25519 public key. Passed 173 Python tests, 15 subtests, 13 Node simulations, Windows Setup reinstall/removal and data retention. Verified signed ZIP upgrade and forced startup rollback in isolated Windows rooms with mocked downloads and loopback startup. Publication and hosted CI pending. No physical USB interruption, real browser, playback or multi-device checks.
+- **2026-12-26** - Built stable 0.18.0 with a pinned Ed25519 public key. Passed 173 Python tests, 15 subtests, 13 Node simulations, Windows Setup reinstall/removal and data retention. Verified signed ZIP upgrade and forced startup rollback in isolated Windows rooms with mocked downloads and loopback startup. Published v0.18.0 as GitHub Latest, verified all five uploaded hashes and live stable portable detection with a simulated older version. Hosted Windows and Linux passed. macOS queued at publication. No physical USB interruption, real browser, playback or multi-device checks.
 
 - **2026-12-26** - Windows portable GitHub updates implemented locally. Verified the full ZIP swap on disposable Windows 0.16.0 to 0.17.0 copies with a temporary key, simulated GitHub and loopback health endpoint. Passed 170 Python tests plus 15 subtests and 13 Node scripts, then 11 targeted updater tests including three added layout cases. Locked file and startup rollback simulated. Production key and first manual trusted build pending. No publication, real browser restart, USB interruption, Mac or Linux checks.
 
