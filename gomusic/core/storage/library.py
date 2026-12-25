@@ -5,6 +5,7 @@ from hashlib import sha256
 import json
 
 from gomusic.core.library.duplicates import matches
+from gomusic.core.library.albums import album_key
 
 
 REVIEW = "artist='Unknown artist' OR metadata_confidence<0.75"
@@ -30,7 +31,7 @@ class LibraryQueries:
         order = ", ".join(
             f"{column} {order_direction}" for column in order_columns.get(sort_by, order_columns["alpha"])
         )
-        columns = "id" if ids_only else ("id,title,artist,duration" if limit else "*")
+        columns = "id" if ids_only else ("id,title,artist,duration,album,album_artist" if limit else "*")
         sql = f"SELECT {columns} FROM available_tracks"
         params = []
         if query:
@@ -96,11 +97,18 @@ class LibraryQueries:
                 if name not in previous and key in moved:
                     db.execute("UPDATE tracks SET filename=? WHERE filename=?", (name, moved[key]))
             inspected = [row for _, row in files.values() if row is not None]
-            db.executemany(self._UPSERT_TRACK, inspected)
+            db.executemany(self._UPSERT_TRACK, (row[:5] for row in inspected))
             db.executemany("""UPDATE tracks SET title=?,artist=?
                 WHERE filename=? AND metadata_source='filename' AND (title!=? OR artist!=?)""",
                 ((title, artist, name, title, artist)
-                 for title, artist, name, duration, _ in inspected if duration > 0))
+                 for title, artist, name, duration, *_ in inspected if duration > 0))
+            for title, artist, name, duration, source, album, album_artist in inspected:
+                current = db.execute("SELECT artist,album,album_artist FROM tracks WHERE filename=?", (name,)).fetchone()
+                if not album:
+                    album, album_artist = current["album"], current["album_artist"]
+                if album:
+                    db.execute("UPDATE tracks SET album=?,album_artist=?,album_key=? WHERE filename=?",
+                               (album, album_artist, album_key(album, album_artist or current["artist"]), name))
             db.executemany("""INSERT INTO track_files(track_id,file_key,missing)
                 SELECT id,?,0 FROM tracks WHERE filename=?
                 ON CONFLICT(track_id) DO UPDATE SET file_key=excluded.file_key,missing=0
@@ -110,6 +118,7 @@ class LibraryQueries:
                 SELECT id,1 FROM tracks WHERE filename=?
                 ON CONFLICT(track_id) DO UPDATE SET missing=1""",
                 ((name,) for name in previous.keys() - files.keys()))
+            db.execute("DELETE FROM settings WHERE key='library.album_scan'")
 
     def update_file_key(self, filename: str, key: str | None) -> None:
         with self.connect() as db:
@@ -122,12 +131,15 @@ class LibraryQueries:
                 LEFT JOIN track_files ON tracks.id=track_files.track_id"""))
 
     def add_track(self, title: str, artist: str, filename: str, duration: float = 0,
-                  source_id: str | None = None, *, file_key: str | None = None) -> int:
+                  source_id: str | None = None, *, file_key: str | None = None, album: str = "", album_artist: str = "") -> int:
         with self.connect() as db:
             db.execute(self._UPSERT_TRACK, (title, artist, filename, duration, source_id))
-            row = db.execute("SELECT id FROM tracks WHERE filename=?", (filename,)).fetchone()
+            row = db.execute("SELECT id,artist FROM tracks WHERE filename=?", (filename,)).fetchone()
             db.execute("INSERT OR REPLACE INTO track_files(track_id,file_key) VALUES(?,?)",
                        (row["id"], file_key))
+            if album:
+                db.execute("UPDATE tracks SET album=?,album_artist=?,album_key=? WHERE id=?",
+                           (album, album_artist, album_key(album, album_artist or row["artist"]), row["id"]))
             return int(row["id"])
 
     def track(self, track_id: int) -> dict | None:
@@ -136,16 +148,23 @@ class LibraryQueries:
         return dict(row) if row else None
 
     def update_metadata(self, track_id: int, title: str, artist: str, source: str, confidence: float, artist_cache_id: int | None = None,
-                        *, expected=None) -> bool:
+                        *, expected=None, album=None, album_artist="") -> bool:
         with self.connect() as db:
             if expected is not None:
                 db.execute("BEGIN IMMEDIATE")
                 row = db.execute("SELECT * FROM available_tracks WHERE id=?", (track_id,)).fetchone()
                 if row is None or dict(row) != expected:
                     return False
+            row = db.execute("SELECT album,album_artist FROM tracks WHERE id=?", (track_id,)).fetchone()
+            if row is None:
+                return False
+            album_artist = album_artist or (row["album_artist"] if album in (None, row["album"]) else "")
+            album = row["album"] if album is None else album
             return db.execute(
-                "UPDATE tracks SET title=?,artist=?,metadata_source=?,metadata_confidence=?,artist_cache_id=? WHERE id=?",
-                (title, artist, source, confidence, artist_cache_id, track_id),
+                """UPDATE tracks SET title=?,artist=?,metadata_source=?,metadata_confidence=?,artist_cache_id=?,
+                   album=?,album_artist=?,album_key=? WHERE id=?""",
+                (title, artist, source, confidence, artist_cache_id, album, album_artist,
+                 album_key(album, album_artist or artist), track_id),
             ).rowcount == 1
 
     def delete_track(self, track_id: int) -> dict | None:

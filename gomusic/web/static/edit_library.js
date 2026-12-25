@@ -103,6 +103,9 @@ async function checkCover(){
     artStatus.textContent={
       archive:'Cover Art Archive · MusicBrainz release',
       embedded:'Embedded MP3 artwork',
+      album:'Shared album artwork',
+      deezer:'Deezer album artwork',
+      itunes:'iTunes album artwork',
       manual:'Custom cover saved. Reset to resume automatic matching.',
       missing:'No matching cover found. You can upload your own.',
       unavailable:'Install Pillow on the host to enable artwork.',

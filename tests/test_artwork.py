@@ -30,7 +30,10 @@ class ArtTests(unittest.TestCase):
         self.music = root / "music"
         self.art = Artwork(self.store, self.music, socket)
         self.art.online = True
-        self.id = self.store.add_track("Song", "Artist", "song.mp3", 180)
+        catalog = patch("gomusic.core.library.artwork.catalog_candidates", return_value=[])
+        catalog.start()
+        self.addCleanup(catalog.stop)
+        self.id = self.store.add_track("Song", "Artist", "song.mp3", 180, album="Album")
         self.url = f"/api/tracks/{self.id}/artwork"
 
     def edit(self, action, data=None):
@@ -59,7 +62,7 @@ class ArtTests(unittest.TestCase):
             tags = ID3()
             tags.add(APIC(mime="image/png", type=3, data=picture("blue")))
             tags.save(self.music/name)
-        second = self.store.add_track("Other", "Artist", "other.mp3")
+        second = self.store.add_track("Other", "Artist", "other.mp3", album="Album")
         with patch("gomusic.core.library.artwork.candidates") as lookup:
             self.assertTrue(self.art.process())
             self.assertTrue(self.art.process())
@@ -79,7 +82,7 @@ class ArtTests(unittest.TestCase):
         response = Mock()
         with patch("gomusic.core.library.artwork.musicbrainz_get",return_value=response):
             response.json.return_value={"recordings":[match]}
-            track = self.store.track(self.id)
+            track = dict(self.store.track(self.id), album="")
             self.assertEqual(candidates(track),[album,single])
             response.json.return_value={"recordings":[dict(match,length=300000),dict(match,title="Song (live)"),
                 dict(match,disambiguation="live"),dict(match,releases=[release(album,"Album","Bootleg")]),

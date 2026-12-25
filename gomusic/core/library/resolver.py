@@ -20,6 +20,8 @@ class Resolution:
     artist: str
     source: str
     confidence: float
+    album: str = ""
+    album_artist: str = ""
 
 
 NOISE = re.compile(r"\s*[\[(](?:official\s*)?(?:music\s*)?(?:video|audio|lyrics?|lyric video|mv|hd|4k)[^\])]*[\])]", re.IGNORECASE)
@@ -70,7 +72,8 @@ def youtube_music(source_id: str) -> Resolution | None:
                 normalized_artists = re.sub(r"\W", "", artists).casefold()
                 if parsed and re.sub(r"\W", "", parsed.artist).casefold() not in normalized_artists:
                     return Resolution(parsed.title, parsed.artist, "youtube_title_validated", 0.82)
-                return Resolution(item["title"], artists, "youtube_music", 0.92)
+                return Resolution(item["title"], artists, "youtube_music", 0.92,
+                                  (item.get("album") or {}).get("name") or "")
     except Exception:
         pass
     return None
@@ -90,7 +93,8 @@ def yt_dlp_metadata(source_id: str) -> Resolution | None:
             artists = info.get("artists") or []
             artist = info.get("artist") or (", ".join(artists) if artists else None)
             if title and artist:
-                return Resolution(str(title), str(artist), "youtube_content_id", 0.97)
+                return Resolution(str(title), str(artist), "youtube_content_id", 0.97,
+                                  str(info.get("album") or ""), str(info.get("album_artist") or ""))
     except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
         pass
     return None

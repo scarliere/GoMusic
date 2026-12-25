@@ -9,6 +9,7 @@ from mutagen.easyid3 import EasyID3
 from mutagen.mp3 import MP3
 
 from gomusic.core.storage.store import Store
+from gomusic.core.library.albums import album_tags
 
 SOURCE_ID = re.compile(r"\[([\w-]{11})\]\.mp3$", re.IGNORECASE)
 
@@ -42,6 +43,7 @@ def scan_library(store: Store, music_dir: Path, *, full: bool = False) -> int:
     def fail(error):
         raise error
 
+    full = full or store.setting("library.album_scan") == "pending"
     previous = store.library_files()
     files = {}
     try:
@@ -57,12 +59,14 @@ def scan_library(store: Store, music_dir: Path, *, full: bool = False) -> int:
                     continue
                 try:
                     title, artist, duration = inspect_mp3(path)
+                    album, album_artist = album_tags(path)
                 except OSError:
                     raise
                 except Exception:
                     title, artist, duration = path.stem, "Unknown artist", 0
+                    album, album_artist = "", ""
                 match = SOURCE_ID.search(relative)
-                files[relative] = key, (title, artist, relative, duration, match[1] if match else None)
+                files[relative] = key, (title, artist, relative, duration, match[1] if match else None, album, album_artist)
     except OSError:
         logging.warning("Library scan incomplete, keeping the previous index", exc_info=True)
         return 0

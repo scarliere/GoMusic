@@ -145,6 +145,10 @@ class Store(LibraryQueries, QueueQueries, PlaylistsQueries, HistoryQueries, Sett
             db.executescript(SCHEMA)
             columns = {row[1] for row in db.execute("PRAGMA table_info(tracks)")}
             migrations = {
+                "album": "ALTER TABLE tracks ADD COLUMN album TEXT NOT NULL DEFAULT ''",
+                "album_artist": "ALTER TABLE tracks ADD COLUMN album_artist TEXT NOT NULL DEFAULT ''",
+                "album_key": "ALTER TABLE tracks ADD COLUMN album_key TEXT NOT NULL DEFAULT ''",
+                "album_due": "ALTER TABLE tracks ADD COLUMN album_due REAL DEFAULT 0",
                 "source_id": "ALTER TABLE tracks ADD COLUMN source_id TEXT",
                 "source_url": "ALTER TABLE tracks ADD COLUMN source_url TEXT",
                 "metadata_source": "ALTER TABLE tracks ADD COLUMN metadata_source TEXT NOT NULL DEFAULT 'filename'",
@@ -154,6 +158,25 @@ class Store(LibraryQueries, QueueQueries, PlaylistsQueries, HistoryQueries, Sett
             for column, statement in migrations.items():
                 if column not in columns:
                     db.execute(statement)
+            if "album" not in columns:
+                db.execute("INSERT OR REPLACE INTO settings VALUES ('library.album_scan','pending')")
+            db.executescript("""
+                CREATE INDEX IF NOT EXISTS tracks_album ON tracks(album_key);
+                CREATE INDEX IF NOT EXISTS tracks_album_due ON tracks(album_due,id) WHERE album='';
+                CREATE TRIGGER IF NOT EXISTS rematch_album_metadata AFTER UPDATE OF title,artist ON tracks
+                WHEN new.title!=old.title OR new.artist!=old.artist BEGIN
+                  UPDATE tracks SET album_due=0 WHERE id=new.id AND album='';
+                  UPDATE covers SET token=lower(hex(randomblob(16))) WHERE track_id=new.id AND source='manual';
+                END;
+                CREATE TRIGGER IF NOT EXISTS rematch_album AFTER UPDATE OF album,album_artist,album_key ON tracks
+                WHEN new.album_key!=old.album_key BEGIN
+                  UPDATE covers SET token=lower(hex(randomblob(16))),
+                    source=CASE WHEN old.album='' AND key IS NOT NULL THEN source ELSE 'pending' END,
+                    due=CASE WHEN old.album='' AND key IS NOT NULL THEN due ELSE -1 END,
+                    key=CASE WHEN old.album='' THEN key ELSE NULL END
+                    WHERE track_id=new.id AND source!='manual';
+                END;
+            """)
             queue_columns = {row[1] for row in db.execute("PRAGMA table_info(queue)")}
             if "position" not in queue_columns:
                 db.execute("ALTER TABLE queue ADD COLUMN position INTEGER")

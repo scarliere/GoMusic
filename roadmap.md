@@ -207,11 +207,19 @@ Implemented and tested locally. Online matching and live device verification rem
 
 ## Work log
 
+- **2026-12-25** - Included all pending album metadata and artwork work for main and aligned the shared stylesheet version across seven pages and its test. Windows passed 147 Python tests, 15 subtests and 12 Node scripts. Live browser and native Mac/Linux checks remain open. No production deployment.
+
 - **2026-12-25** - Prepared the playback lyrics commit for main. Verified GitHub base e777a19 and isolated album work. Windows Node checks passed. Live playback remains unverified.
 
 - **2026-12-25** - Both playback views show dots through blank cues and estimate unmarked breaks after six seconds of a ten-second or longer interval. Preview skips blanks. All 12 Windows Node scripts passed including simulated gaps and seeking. Sustained vocals may trigger early dots. Live browser and native Mac/Linux checks remain open.
 
 - **2026-12-25** - Now Playing and fullscreen show intro dots and the upcoming lyric beneath the current line. Adjustment UI unchanged. All 12 Node scripts passed on Windows with simulated playback. Live browser, multi-device and native macOS/Linux checks remain open.
+
+- **2026-12-25** — Checked both worktrees for merge guidance. Both branches point to e777a19. Feature edits still need review and commit before merging. No merge, push or tests performed.
+
+- **2026-12-25** — Made album resolution an explicit step before artwork: local song matches, then Deezer/iTunes/MusicBrainz song metadata; known albums use album-name/album-artist artwork searches. Reuse the identifying response and local covers, persist album names even when image retrieval fails, and backfill embedded/cached/manual-cover tracks with independent retry deadlines. Preserve custom covers and reject stale metadata results. Windows passed 147 Python tests and 15 subtests, separate-process migration/restart/restore and diff checks. Live song-plus-artist lookup resolved Hello by Adele to 25; Deezer/iTunes album searches and artwork validation passed. MusicBrainz live release-group lookup returned HTTP 503; mocked fallback and matching tests passed. Updated all affected guides. Native Mac/Linux, live browsers and broader match-quality checks remain open. Work remains in the isolated topic checkout; no production deployment.
+
+- **2026-12-25** — Added album/album-artist metadata on uploads, rescans and existing metadata resolution; conservative album grouping, local cached/embedded cover reuse, shared retry deadlines and Deezer/iTunes fallbacks before MusicBrainz. Fix Metadata shows albums and provider sources. Migration preserves file identities and existing covers. Changes are in C:\Projects\GoMusic on feature/album-art-providers. Windows: full suite passed 130 tests and 15 subtests; after the final cosmetic-tag cache fix, 51 focused album/artwork/scan/storage tests passed. Separate-process legacy migration/restart/restore, pip check, JavaScript syntax, two artwork browser simulations and diff whitespace checks passed. Both live catalog metadata and image-validation smoke checks passed without audio downloads or playback. Updated architecture, feature, data-flow and setup guides. Native Mac/Linux, live browser behavior, performance on representative libraries and broader album match quality remain open. No production deployment or graph rebuild.
 
 Add new entries first. Keep each entry brief and include the date, outcome, verification and next steps.
 

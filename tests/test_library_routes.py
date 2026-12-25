@@ -73,7 +73,7 @@ def test_download_and_rescan_share_metadata_lookup(tmp_path):
     path.write_bytes(b"sample")
     process = Mock(stdout=[])
     process.wait.return_value = 0
-    result = SimpleNamespace(title="Matched", artist="Artist", source="test", confidence=1.0)
+    result = SimpleNamespace(title="Matched", artist="Artist", source="test", confidence=1.0, album="Release", album_artist="Artist")
     with (
         patch("gomusic.app.downloader_version", return_value="test"),
         patch("gomusic.app.deno_path", return_value="deno"),
@@ -95,7 +95,9 @@ def test_download_and_rescan_share_metadata_lookup(tmp_path):
         assert response.json["resolved"] == 1
         assert [c.args[1] for c in cached.call_args_list] == [path.stem, "Matched"]
         lookup.assert_called_once_with(path, source, "Matched")
-    assert Store(tmp_path / "gomusic.db").track(track_id)["source_id"] == source
+    track = Store(tmp_path / "gomusic.db").track(track_id)
+    assert track["source_id"] == source
+    assert (track["album"], track["album_artist"]) == ("Release", "Artist")
 
 def test_local_lyrics(room, tmp_path):
     client, _, store = room

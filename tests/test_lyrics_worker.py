@@ -31,7 +31,7 @@ def test_download_published_before_lookup_and_queue_is_independent(room, tmp_pat
 
     process = Mock(stdout=[])
     process.wait.return_value = 0
-    result = SimpleNamespace(title="Matched", artist="Artist", source="test", confidence=1.0)
+    result = SimpleNamespace(title="Matched", artist="Artist", source="test", confidence=1.0, album="", album_artist="")
     with (
         patch.object(worker, "_lookup", side_effect=lookup),
         patch("gomusic.app.downloader_version", return_value="test"),

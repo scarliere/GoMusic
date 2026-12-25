@@ -7,6 +7,7 @@ from pathlib import Path
 from flask import abort, jsonify, render_template, request, send_from_directory
 
 from gomusic.core.library.artist_cache import catalog_video_match, resolve_artist, resolve_title_from_cache
+from gomusic.core.library.albums import album_tags
 from gomusic.core.library.files import file_key, inspect_mp3, safe_filename
 from gomusic.core.library.resolver import resolve as resolve_metadata, write_tags
 
@@ -32,7 +33,7 @@ def register_library(app, socketio, store, music_dir, playback_room, artwork, ac
         for filename, (title, artist) in ready.items():
             save_tags(filename, title, artist)
 
-    def save_metadata(track: dict, title: str, artist: str, source: str, confidence: float, manual: bool = False) -> bool:
+    def save_metadata(track: dict, title: str, artist: str, source: str, confidence: float, manual: bool = False, album=None, album_artist="") -> bool:
         cached_artist = resolve_artist(store, artist, manual=manual)
         catalog_match = None if manual else catalog_video_match(
             store, cached_artist.id, Path(track["filename"]).stem
@@ -42,7 +43,7 @@ def register_library(app, socketio, store, music_dir, playback_room, artwork, ac
         final_confidence = catalog_match.confidence if catalog_match else confidence
         final_artist = artist if manual else cached_artist.name
         if not store.update_metadata(track["id"], final_title, final_artist, final_source, final_confidence,
-                                     cached_artist.id, expected=track):
+                                     cached_artist.id, expected=track, album=album, album_artist=album_artist):
             return False
         current_state = playback_room.player_state or {}
         current_track = current_state.get("track") or {}
@@ -62,7 +63,8 @@ def register_library(app, socketio, store, music_dir, playback_room, artwork, ac
         )
         if not resolution:
             return False
-        return save_metadata(track, resolution.title, resolution.artist, resolution.source, resolution.confidence)
+        return save_metadata(track, resolution.title, resolution.artist, resolution.source, resolution.confidence,
+                             album=resolution.album or None, album_artist=resolution.album_artist)
 
     @app.get("/library/edit")
     def edit_library():
@@ -103,9 +105,12 @@ def register_library(app, socketio, store, music_dir, playback_room, artwork, ac
         upload.save(target)
         try:
             title, artist, duration = inspect_mp3(target)
+            album, album_artist = album_tags(target)
         except Exception:
             title, artist, duration = target.stem, "Unknown artist", 0
-        track_id = store.add_track(title, artist, target.name, duration, file_key=file_key(target))
+            album, album_artist = "", ""
+        track_id = store.add_track(title, artist, target.name, duration, file_key=file_key(target),
+                                   album=album, album_artist=album_artist)
         artwork.new_track(track_id)
         socketio.emit("library_changed")
         queue = store.queue()
