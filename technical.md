@@ -4,7 +4,7 @@
 
 ## Contents
 
-- [Installation](#install-and-run), [portable Windows](#portable-windows-preview-on-develop) and [login services](#start-the-server-at-login)
+- [Installation](#install-and-run), [portable Windows](#portable-windows) and [login services](#start-the-server-at-login)
 - [First launch](#start-a-room-and-confirm-audio), [multiple rooms](#office-rooms-on-develop) and [speakers](#speaker-defaults-on-develop)
 - [Storage and upgrades](#keep-the-same-library), [PiKaraoke imports](#convert-an-existing-pikaraoke-dump) and [downloads](#managing-downloads)
 - [Song selection](#selecting-songs), [duplicate review](#duplicate-songs) and [history and playlists](#listening-history-and-playlists)
@@ -26,15 +26,21 @@
 
 Windows, macOS and Linux are required host platforms. This development checkout includes terminal scripts for Windows and Linux alongside the guided Mac installer. Start with a source checkout or extracted release in a permanent folder. Run commands in the folder containing `pyproject.toml`.
 
-### Portable Windows preview on develop
+### Windows Setup
 
-Extract the entire Windows x64 preview ZIP to a short, writable path such as `E:\GoMusic`. Double-click **Start GoMusic.cmd** for local use and create a separate Admin password on first launch. The browser opens automatically. Keep the console open. The portable copy stores its database, settings, password hash and MP3s under `Data` next to `Runtime`, even after a drive letter change. A browser can retain its own identity and audio preferences on the PC.
+The per-user installer puts the runtime in `%LOCALAPPDATA%\Programs\GoMusic` and creates Start menu shortcuts for GoMusic (loopback) and GoMusic LAN. No service is registered. Stop the previous host and back up its room. Before the first launch, copy the complete stopped portable Data folder to `%LOCALAPPDATA%\GoMusic\Data` if migrating. Never merge an existing room. Start locally, finish browser setup if prompted, verify playlists and audio, then set a PIN before starting LAN mode. Uninstall via Windows Settings > Apps. Room data stays in the profile.
+
+For both packages run `python scripts/windows/build_portable.py --installer "path\to\ISCC.exe"` with Inno Setup 6.7.3 after testing. Use the checksums in dist. Test install, restart, upgrade and uninstall in an isolated profile.
+
+### Portable Windows
+
+Extract the entire Windows x64 ZIP to a short, writable path such as `E:\GoMusic`. Double-click **Start GoMusic.cmd** for local use and create a separate Admin password on first launch. The browser opens automatically. Keep the console open. The portable copy stores its database, settings, password hash and MP3s under `Data` next to `Runtime`, even after a drive letter change. A browser can retain its own identity and audio preferences on the PC.
 
 For LAN use, configure a room PIN locally, stop the server with Ctrl+C and launch **Start GoMusic LAN.cmd**. Use only trusted networks. Before ejecting, stop the server, wait for it to exit and use Safely Remove. To upgrade or roll back, keep the old folder intact and copy its stopped `Data` folder into a fresh extraction. Check speaker selection and play a local MP3 on each new PC.
 
 If Windows blocks writes at startup (WinError 19), press Enter and copy the stopped folder including `Data` to a writable drive. Typing `LOCAL` instead uses a separate persistent library under `%LOCALAPPDATA%\GoMusicPortable\Data` shared by portable copies for that Windows user. It never syncs back to USB.
 
-The portable beta targets Windows 10/11 x64 with a browser and permission to run USB software. It includes Python, FFmpeg, FFprobe, Deno, Chromaprint fpcalc and the Python dependencies. AcoustID requires a user-provided `ACOUSTID_API_KEY`. Local MP3 playback works without a key. No installation is needed for local music. See [portable instructions](scripts/windows/portable-readme.txt). To rebuild from a clean checkout with Python 3.11+, Git, pip and internet access, run `python scripts/windows/build_portable.py` after the tests. The builder verifies its pinned downloads and writes the archive and SHA-256 to `dist/`.
+The portable build targets Windows 10/11 x64 with a browser and permission to run USB software. It includes Python, FFmpeg, FFprobe, Deno, Chromaprint fpcalc and the Python dependencies. AcoustID requires a user-provided `ACOUSTID_API_KEY`. Local MP3 playback works without a key. No installation is needed for local music. See [portable instructions](scripts/windows/portable-readme.txt). To rebuild from a clean checkout with Python 3.11+, Git, pip and internet access, run `python scripts/windows/build_portable.py` after the tests. The builder verifies its pinned downloads and writes the archive and SHA-256 to `dist/`.
 
 ### macOS
 
@@ -102,7 +108,7 @@ The server does not start a browser or reconnect speakers. Open the player and c
 1. Open `http://localhost:5555` on the host first. If setup appears, confirm the displayed data directory and guest links and set an Admin password of 8 to 128 characters. A speaker picker is available before you join. Apply your choice or keep the current output, then enter a display name and join. The first player normally controls audio. Keep that browser open.
 2. In **Add Music**, upload an MP3 you can play. Queue it from Home and confirm that the intended speakers play it. If prompted, press **Resume audio on this device**. This checks playback independently of a YouTube search.
 3. Review **Prayer times**. Fresh rooms default to Brunei-Muara with 20-minute pauses enabled. History uses Brunei time. Auto DJ starts off.
-4. Open **Admin** on the host and sign in with your room password. Passwords saved in the room database or portable `.admin` file carry over. Older rooms that used the shared application password must create a new password at `http://localhost:5555` on the host. The portable preview keeps its separate password setup. **Prefer this host for playback when it joins** applies to the recognized host.
+4. Open **Admin** on the host and sign in with your room password. Passwords saved in the room database or portable `.admin` file carry over. Older rooms that used the shared application password must create a new password at `http://localhost:5555` on the host. The portable build keeps its separate password setup. **Prefer this host for playback when it joins** applies to the recognized host.
 5. On the development branch, configure the room and speakers as described below. Have a guest join and queue a second song. Verify the original player keeps playing.
 
 ### Office rooms on develop
@@ -134,7 +140,11 @@ Available devices depend on browser support and permissions. If shown, **Choose 
 
 Mac hosts with `blueutil` and `SwitchAudioSource` can additionally select a previously paired device in **Mac Bluetooth controls**. This action tests the connection and changes the Mac system output. Existing targets are kept. New rooms have no preset speaker unless configured through `GOMUSIC_BLUETOOTH_SPEAKER_NAME`. Reconnection stays manual.
 
-### Keep the same library
+## Keep the same library
+
+### Portable Windows folder locks
+
+Both Windows launchers use absolute paths and the portable process changes to the Windows system directory before opening the browser. Data stays beside Runtime unless LOCAL was selected. For an older running browser that inherited Runtime, exit it once. Stop the server before renaming. Close independent terminals or editors using that folder separately. The original beta.1 and beta.2 ZIPs predate this fix.
 
 ### Upgrade a running installation
 
@@ -143,11 +153,12 @@ Mac hosts with `blueutil` and `SwitchAudioSource` can additionally select a prev
 3. Source installs: use a fresh checkout of the selected tag. Run `scripts/windows/install.ps1`, `sh scripts/linux/install.sh` or `scripts/macos/install.command`. For an existing Windows or Linux service using the same checkout, update the source first and use the service update command above. For macOS stop the login service before updating its checkout and restart it after installing.
 4. Start locally with a room copy. Verify Admin login, playlists, queue, albums and playback before opening LAN access. If startup or migration fails, stop the new host and restore the previous application and its untouched room together.
 
-Admin > GoMusic updates checks public GitHub release metadata at startup and every 24 hours, with a manual check and per-room Beta opt-in. GitHub sees the host network address. No room data is sent. Offline playback remains available. Reminders are browser-local. Beta.2 has no signing key and requires manual upgrades. The first build containing the trusted key also requires manual installation. Runtime or dependency upgrades always require a full installation.
+Admin > GoMusic updates checks public GitHub release metadata at startup and every 24 hours, with a manual check and per-room Beta opt-in. GitHub sees the host network address. No room data is sent. Offline playback remains available. Reminders are browser-local. 0.16.0 has no signing key and requires manual upgrades. The first build containing the trusted key also requires manual installation. Runtime or dependency upgrades always require a full installation.
 
 
 | Launch method | Default data directory |
 | --- | --- |
+| Windows Setup | `%LOCALAPPDATA%\GoMusic\Data` |
 | Installed `gomusic` command | `.gomusic` in the account's home directory |
 | Source `python launcher.py` | `.pilot-data` beside the script |
 | macOS `run.command` or login service | `~/Library/Application Support/GoMusic` |

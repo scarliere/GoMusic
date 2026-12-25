@@ -2,9 +2,16 @@
 
 GoMusic lets everyone on the same local network add songs to one shared queue. Run it on the computer connected to your speakers. Guests join from a phone or laptop using a browser.
 
-**Windows 10/11 x64** [Download GoMusic v0.16.0-beta.2](https://github.com/scarliere/GoMusic/releases/tag/v0.16.0-beta.2). Extract the entire portable ZIP to a writable folder and open **Start GoMusic.cmd**. Create your Admin password in the console. No Python or media tool installation is needed. The beta is unsigned.
+## Windows 10/11 x64
 
-For guest access, set a room PIN, stop the local server with Ctrl+C and open **Start GoMusic LAN.cmd** on a trusted network. See [portable setup and upgrades](technical.md#portable-windows-preview-on-develop).
+**[Download GoMusic 0.16.0 Setup](https://github.com/scarliere/GoMusic/releases/download/v0.16.0/GoMusic-0.16.0-Windows-x64-Setup.exe)** or [get the portable ZIP](https://github.com/scarliere/GoMusic/releases/download/v0.16.0/GoMusic-0.16.0-Windows-x64-Portable.zip). Both include Python and the media tools. Both are unsigned. [Release notes and checksums](https://github.com/scarliere/GoMusic/releases/tag/v0.16.0).
+
+- **Installed** - Run Setup and open **GoMusic** from Start. Create your Admin password in the browser. The room stays in `%LOCALAPPDATA%\GoMusic\Data` after uninstall.
+- **Portable** - Extract the entire ZIP into a writable folder. Open **Start GoMusic.cmd** and create your Admin password in the console. Keep `Data` beside `Runtime`.
+
+Moving from portable to Setup? Stop GoMusic and copy the entire stopped `Data` folder into `%LOCALAPPDATA%\GoMusic` **before first launch**. Keep the original intact. [Upgrade instructions](technical.md#keep-the-same-library).
+
+For guest access, set a room PIN, stop the local server with Ctrl+C and open **GoMusic LAN** from Start or **Start GoMusic LAN.cmd** in the portable folder on a trusted network.
 
 ## Run from source
 
@@ -46,9 +53,9 @@ Use a trusted local network. GoMusic uses unencrypted HTTP. Keep the server off 
 
 ## Upgrading
 
-For portable beta.1, stop GoMusic and extract the new ZIP into a **different folder**. Copy the entire stopped `Data` folder beside the new `Runtime`. Never merge two rooms. If you used LOCAL, back up `%LOCALAPPDATA%\GoMusicPortable\Data` and use a copy of that room. Keep the old folder intact for rollback.
+For portable beta.1 or beta.2, stop GoMusic and extract the new ZIP into a **different folder**. Copy the entire stopped `Data` folder beside the new `Runtime`. Never merge two rooms. If you used LOCAL, back up `%LOCALAPPDATA%\GoMusicPortable\Data` and use a copy of that room. Keep the old folder intact for rollback.
 
-Starting with beta.2, **Admin > GoMusic updates** checks GitHub at startup and daily. Choose Beta and stable for previews. This prerelease requires manual installation until a trusted signing key ships.
+Starting with beta.2, **Admin > GoMusic updates** checks GitHub at startup and daily. Choose Beta and stable for previews. This release requires manual installation until a trusted signing key ships.
 
 
 Stop GoMusic and [back up the entire room folder](technical.md#keep-the-same-library) before updating. Stored room passwords carry over. If your room used the old shared password, create a new one on the host at localhost.

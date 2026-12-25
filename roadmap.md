@@ -1,6 +1,6 @@
 # GoMusic roadmap
 
-**Stable** 0.15.2 / **Windows prerelease** 0.16.0-beta.2 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-25
+**Stable** 0.16.0 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-25
 
 Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
 
@@ -206,6 +206,14 @@ Implemented and tested locally. Online matching and live device verification rem
 - [x] Show progress and separate pending, covered, missing and delayed counts in host Admin.
 
 ## Work log
+
+- **2026-12-25** - Built stable 0.16.0 per-user Windows Setup and portable ZIP with the folder-lock fix. Windows passed 153 Python tests, 15 subtests and 13 Node checks. Verified both Start shortcuts, isolated installed runtime, reinstall, uninstall and room preservation. Both ZIP launchers allowed rename with a browser stand-in. Verified a disposable beta.2 room migration and restart. Verified GitHub installer and checksum digests for the stable release. Unsigned. Live playback, real browser shutdown and native Mac/Linux checks remain open.
+
+- **2026-12-25** - Confirmed Firefox inherited beta.1 Runtime. Closed Firefox normally and backed up and patched the three Downloads beta.1 launcher files with permission. Windows reported rename access for both directories. Fixed portable build paths and browser working directory. Three portable tests passed. Renamed a disposable copy after both launchers exited with a browser stand-in running. Real browser relaunch and active-download shutdown untested. Existing published ZIPs unchanged. No Mac/Linux launcher changes.
+
+- **2026-12-25** - Investigated beta.1 folder rename issue. Verified portable version, beta.2 ZIP presence and no listeners on 5555/5556. Recommended side-by-side extraction. Exact locks unverified. No apps closed or room files changed.
+
+- **2026-12-25** - Changed v0.16.0-beta.2 to a regular GitHub release. Verified Latest, unchanged asset IDs and digests. No binary changes or runtime tests. The Stable checker still excludes beta tags.
 
 - **2026-12-25** - Prepared the GitHub beta.2 prerelease with the Windows portable ZIP, SHA-256 file and beta.1 migration instructions. Rechecked the archive against the application source after credential stripping and verified its digest. Manual upgrades only. No deployment.
 

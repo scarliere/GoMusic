@@ -2,6 +2,13 @@
 
 All notable GoMusic changes are recorded here. Versions follow [GoMusic's `X.Y.Z` policy](VERSIONING.md).
 
+## [0.16.0] - 2026-12-25
+
+- Install on Windows 10/11 x64 with per-user Setup or extract the portable ZIP. Both bundle the runtime and media tools. Setup adds local and LAN Start menu shortcuts. Uninstalling preserves `%LOCALAPPDATA%\GoMusic\Data`.
+- Fixed a Windows folder lock caused by browsers inheriting the portable Runtime directory. Exit any browser launched from an older copy once.
+- Includes the beta series' album matching, shared covers, synchronized lyric previews, listening charts, library review and release notifications. Both packages are unsigned. Installation remains manual.
+- Stop the host and back up the room before upgrading. Copy the complete stopped room before first launch. Schema updates are automatic. Verify login, playlists, queue and playback. Restore the old program with its original room to roll back. See the upgrade journal.
+
 ## [0.16.0-beta.2] - 2026-12-25 (Windows prerelease)
 
 - Show current and upcoming lyrics, including dots during breaks. Resolve album metadata and reuse artwork.

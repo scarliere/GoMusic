@@ -19,6 +19,10 @@ GoMusic {VERSION} - Portable for Windows 10/11 x64
    to stop. Use Windows Safely Remove before unplugging. Back up Data with
    the server stopped. Never unplug while running or updating.
 
+Both launchers start the browser outside the portable working directory.
+If an older launch still blocks renaming, exit that browser once. Close any
+terminal or editor opened directly inside the portable folder before ejecting.
+
 If Windows blocks writes (WinError 19), press Enter to stop. Copy the entire
 stopped GoMusic folder including Data to a writable drive to keep your library.
 Alternatively type LOCAL at the prompt to use a separate, persistent library
@@ -47,5 +51,5 @@ Components
 Licenses are included in Runtime and the Python package metadata.
 Fingerprint lookup requires your own ACOUSTID_API_KEY environment variable.
 Local MP3 playback requires no API key. A current web browser is required.
-This beta is unsigned. Use it only on PCs
+This release is unsigned. Use it only on PCs
 where you have permission to run portable software.

@@ -38,7 +38,7 @@ def open_player(port):
         return
     url = f"http://localhost:{port}/"
     try:
-        os.startfile(url)
+        os.startfile(url, cwd=os.getcwd())
     except OSError:
         print(f"Open {url} in your browser.")
 
@@ -73,7 +73,15 @@ def select_storage(data):
 
 def main():
     runtime = Path(sys.executable).resolve().parent
-    data = select_storage(runtime.parent / "Data")
+    # Browsers and helpers can outlive the server and lock an inherited working directory.
+    os.chdir(os.environ["SystemRoot"])
+    installed = "--installed" in sys.argv
+    if installed:
+        sys.argv.remove("--installed")
+        data = Path(os.environ["LOCALAPPDATA"]) / "GoMusic" / "Data"
+        check_storage(data)
+    else:
+        data = select_storage(runtime.parent / "Data")
     os.environ["PATH"] = str(runtime) + os.pathsep + os.environ.get("PATH", "")
     os.environ["DENO_DIR"] = str(data / "Cache" / "deno")
     os.environ["XDG_CACHE_HOME"] = str(data / "Cache")
@@ -81,10 +89,14 @@ def main():
     os.environ["PIP_NO_CACHE_DIR"] = "1"
     os.environ["GOMUSIC_DATA"] = str(data)
     from gomusic import app
-    app.ADMIN_PASSWORD_HASH = admin_hash(data)
-    print("Keep this window open. Press Ctrl+C to stop before ejecting the drive.")
+    if not installed:
+        app.ADMIN_PASSWORD_HASH = admin_hash(data)
+    print("Keep this window open. Press Ctrl+C to stop GoMusic.")
     app.main(on_start=lambda port: threading.Thread(target=open_player, args=(port,), daemon=True).start())
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass

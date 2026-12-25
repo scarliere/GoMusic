@@ -1,6 +1,6 @@
 """GoMusic collaborative LAN player."""
 
-__version__ = "0.16.0-beta.2"
+__version__ = "0.16.0"
 
 # Preserve the original module paths for existing integrations and editable installs.
 import sys

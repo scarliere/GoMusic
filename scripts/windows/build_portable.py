@@ -105,10 +105,9 @@ def build(root):
     for suffix, host in (("", "127.0.0.1"), (" LAN", "0.0.0.0")):
         command = f'''@echo off
 setlocal DisableDelayedExpansion
-cd /d "%~dp0Runtime" || (pause & exit /b 1)
 title GoMusic {VERSION} Portable{suffix}
 echo Starting GoMusic from USB. Please wait...
-".\\python.exe" -B -X utf8 ".\\portable.py" --host {host} --port 5555 --next-port
+"%~dp0Runtime\\python.exe" -B -X utf8 "%~dp0Runtime\\portable.py" --host {host} --port 5555 --next-port
 if errorlevel 1 pause
 '''
         (root / f"Start GoMusic{suffix}.cmd").write_text(command, encoding="ascii", newline="\r\n")
@@ -126,6 +125,17 @@ if __name__ == "__main__":
                     archive.write(path, path.relative_to(staging))
     with ZipFile(OUTPUT) as archive:
         assert archive.testzip() is None
-    checksum = f"{digest(OUTPUT)}  {OUTPUT.name}\n"
-    OUTPUT.with_suffix(".zip.sha256").write_text(checksum, encoding="ascii")
-    print(checksum)
+    outputs = [OUTPUT]
+    if len(sys.argv) == 3 and sys.argv[1] == "--installer":
+        setup = OUTPUT.with_name(f"GoMusic-{VERSION}-Windows-x64-Setup.exe")
+        with tempfile.TemporaryDirectory(dir=CACHE) as staging:
+            with ZipFile(OUTPUT) as archive:
+                archive.extractall(staging)
+            subprocess.run([sys.argv[2], "/Q", f"/DVersion={VERSION}",
+                            f"/DSource={Path(staging).resolve() / 'GoMusic'}",
+                            f"/O{setup.parent.resolve()}", f"/F{setup.stem}", HERE / "setup.iss"], check=True)
+        outputs.append(setup)
+    for path in outputs:
+        checksum = f"{digest(path)}  {path.name}\n"
+        path.with_suffix(path.suffix + ".sha256").write_text(checksum, encoding="ascii")
+        print(checksum)

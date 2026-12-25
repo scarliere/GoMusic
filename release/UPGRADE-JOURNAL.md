@@ -2,6 +2,14 @@
 
 This is the narrative record of how GoMusic evolves. The changelog answers *what shipped*; this journal records *why it changed, how compatibility was protected, and what operators should observe after upgrading*.
 
+## 0.16.0 - 2026-12-25
+
+The first stable packaged Windows release separates installed files from room data. Windows Setup creates per-user Start menu entries and leaves the room intact on uninstall. It does not install a service. The corrected portable ZIP still keeps Data next to Runtime. Both launchers start the browser outside the program directory so the browser can stay open after shutdown.
+
+Stop all previous hosts and preserve a full backup, including hidden files. To switch to Setup copy the old Data folder to `%LOCALAPPDATA%\GoMusic\Data` before first launch. For portable LOCAL users the source is `%LOCALAPPDATA%\GoMusicPortable\Data`. To stay portable, copy Data beside the fresh Runtime. Never merge two rooms. On Windows, macOS and Linux source installations, stop the service, reinstall using the platform installer and restart with a room copy.
+
+Existing databases migrate automatically. The first album scan may take longer. Verify Admin access, library, playlists, queue, covers and playback. If necessary stop the new server, restore the previous installation and restart with the untouched original room. The packages are unsigned and the automatic installation gate remains closed.
+
 ## 0.16.0-beta.2 - 2026-12-25 (Windows prerelease)
 
 Beta.1 cannot discover updates. Extract the full new portable ZIP separately, copy the stopped Data directory including hidden files and launch the new copy locally. LOCAL users should copy their PC room as described in technical.md. Source hosts should stop their service, preserve the environment and room, rerun the platform installer and restart. The album migration is automatic and the first tag scan can take longer. Verify room login, queue, playlists, covers and lyric timing. Roll back with the previous program and untouched room together.

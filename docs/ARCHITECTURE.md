@@ -73,8 +73,12 @@ The [Windows task](../scripts/windows/service.ps1) and [Linux systemd user servi
 
 See [setup and tests](../README.md) and [Mac setup](macos.md). Follow [development isolation](../AGENTS.md) on Windows with a fresh environment, loopback, port 5556 and disposable data. Never point a test at a production room.
 
+## Windows Setup
+
+The installer bundles the same verified Runtime as the portable ZIP. Start shortcuts pass `--installed`, which selects `%LOCALAPPDATA%\GoMusic\Data` and browser-based Admin setup. The installer and uninstaller own program files only. Portable launches keep their existing Data and LOCAL behavior.
+
 ## Application updates
 
-Each non-test host starts one background release checker. Only the channel selection is persisted as `updates.channel` in the room. Checking is independent of playback and yt-dlp updates. The beta.2 public key is empty, so every install request is refused. Development trees, unsupported layouts and releases without compatible assets require manual upgrades.
+Each non-test host starts one background release checker. Only the channel selection is persisted as `updates.channel` in the room. Checking is independent of playback and yt-dlp updates. The 0.16.0 public key is empty, so every install request is refused. Development trees, unsupported layouts and releases without compatible assets require manual upgrades.
 
 The separate Python worker is intended for signed application-only changes in a dedicated portable runtime or virtual environment. It stages beside the installed package, retains the previous code and copies the entire stopped room to a private sibling backup before starting the candidate. A failed startup triggers restoration. Allow space for another full room and protect backups like the original. Never use this mechanism to change runtime dependencies. Verify service supervision, locked files, disk exhaustion, interrupted upgrades and recovery on each OS before enabling it.
