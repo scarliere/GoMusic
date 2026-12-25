@@ -2,6 +2,14 @@
 
 All notable GoMusic changes are recorded here. Versions follow [GoMusic's `X.Y.Z` policy](VERSIONING.md).
 
+## [0.17.0] - 2026-12-25
+
+- Retry unresolved albums and missing covers on the first online launch of an updated version. Keep successful and custom covers. Resume the queue after restart and respect provider cooldowns.
+- Match featured credits across title and artist fields, recognize Album Version labels and prefer standard editions. Review the last 1,000 lookup results in the host Admin artwork log.
+- Turn prayer schedule lookups, notifications and automatic pauses on or off in Admin room settings. The room switch defaults to on and preserves individual preferences.
+- Keep current lyrics visible until the next timestamp. Intro dots and explicitly timed blank lines remain.
+- Stop the host and back up the entire room. Startup adds the artwork log automatically. Verify the queue, covers and playback after restart. For rollback restore the previous application with its untouched room. See the upgrade journal.
+
 ## [0.16.0] - 2026-12-25
 
 - Install on Windows 10/11 x64 with per-user Setup or extract the portable ZIP. Both bundle the runtime and media tools. Setup adds local and LAN Start menu shortcuts. Uninstalling preserves `%LOCALAPPDATA%\GoMusic\Data`.

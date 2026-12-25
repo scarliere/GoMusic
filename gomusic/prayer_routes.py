@@ -1,11 +1,13 @@
 """Prayer settings, playback status and manual schedule refresh."""
 
-from flask import jsonify, render_template, request
+from flask import jsonify, redirect, render_template, request
 
 
 def register_prayer_routes(app, socketio, store, prayer_scheduler, request_is_host):
     @app.get("/settings/prayer")
     def prayer_settings_page():
+        if not prayer_scheduler.active:
+            return redirect("/")
         return render_template("prayer_settings.html", show_admin=request_is_host())
 
     @app.get("/api/prayer-settings")
@@ -14,6 +16,8 @@ def register_prayer_routes(app, socketio, store, prayer_scheduler, request_is_ho
 
     @app.patch("/api/prayer-settings")
     def update_prayer_settings():
+        if not prayer_scheduler.active:
+            return jsonify(error="Prayer times are turned off by Admin."), 409
         body = request.get_json(force=True)
         district = str(body.get("district", "brunei-muara"))
         if district not in {"brunei-muara", "tutong", "belait"}:
@@ -31,10 +35,12 @@ def register_prayer_routes(app, socketio, store, prayer_scheduler, request_is_ho
 
     @app.get("/api/prayer-status")
     def prayer_status():
-        return jsonify(prayer_scheduler.status())
+        return jsonify(prayer_scheduler.status()), 200, {"Cache-Control": "no-store"}
 
     @app.post("/api/prayer-schedule/refresh")
     def refresh_prayer_schedule():
+        if not prayer_scheduler.active:
+            return jsonify(error="Prayer times are turned off by Admin."), 409
         try:
             count = prayer_scheduler.refresh()
         except Exception as error:

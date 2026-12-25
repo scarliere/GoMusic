@@ -27,6 +27,7 @@ Paths below start at [gomusic](../gomusic/). Handler names refer to [app.py](../
 | Enable Auto DJ | `auto-dj.js`, `player-state.js` → `set_auto_dj`, `dj_next` in `playback_events.py` → `Store.dj_pick`. The room shares one persistent switch, initially off. See [selection rules](../roadmap.md#product-decisions-to-preserve). | `test_history.py`, `browser/auto_dj.js` |
 | Filter history or requeue a song | `history.js` → `history_page` in [history_routes.py](../gomusic/history_routes.py). Trace play recording through `PlaybackRoom.accept_state` and `Store.record_play`. | `test_history.py`, `browser/history_navigation.js` |
 | Save favourites or queue a shared playlist | `playlists.js` and [playlists.py](../gomusic/playlists.py) → `get_playlists`, `update_playlist`, `queue_playlist`. Check membership order and queue order separately. | `test_history.py` →  `test_playlist_summary_and_shuffle`, `test_storage.py` for playlist routes, broadcasts, stale edits and deletes |
+| Configure prayer visibility and schedule lookup | Host Admin room form in `room.js` and `room.py`, scheduler in `core/playback/prayer.py`, sidebar and player | `test_rooms.py`, `test_prayer_routes.py`, `browser/prayer_lock.js` |
 | Configure prayer pauses | `prayer_settings.js`, `app.js` → `update_prayer_settings` in [prayer_routes.py](../gomusic/prayer_routes.py), `core/playback/prayer.py`, `PlaybackRoom.start_prayer_lock`. | `test_prayer_routes.py` covers validation, broadcasts and offline refresh. `test_playback.py` checks that a handoff during prayer preserves manual pause. See also `browser/prayer_lock.js`. |
 | Select speakers or reconnect Bluetooth | `host_audio.js`, `output.js` → `host_audio.py`, `reconnect_bluetooth`. Keep Bluetooth reconnection manual. | `test_host_audio.py`, `test_rooms.py`, `browser/output.js` |
 
@@ -34,13 +35,13 @@ Paths below start at [gomusic](../gomusic/). Handler names refer to [app.py](../
 
 The [CI matrix](../.github/workflows/platforms.yml) installs the base package with development tools and runs Python and Node checks on Windows, macOS and Linux. For each native host, use a fresh disposable room, complete setup through localhost, verify login after restart, play a local MP3 with an LRC file, pause and seek, and inspect History counts. Test downloads separately with the optional packages and an authorized source. Stop, update and restart the login service, check logs and verify that removing it keeps the room. CI simulations do not exercise a physical speaker or a login session.
 
-On Windows, macOS and Linux run `node tests/browser/lyrics.js`. In both player views check the intro and mid-song pause dots, upcoming line, backward seeks and final line with a timed test track.
+On Windows, macOS and Linux run `node tests/browser/lyrics.js`. In both player views check dots during intros and timestamped pauses, sustained lines across unmarked gaps, upcoming line, backward seeks and final line with a timed test track.
 
 On each host platform use a disposable room on loopback port 5556 and run `python -m pytest tests/test_lyric_editor.py`. In Fix metadata > Lyrics compare a known test recording with its cues, save a correction and reopen after restart. Check Reset and alternative restoration, unchanged playback and guest denial.
 
 On Windows, macOS and Linux run `python -m pytest tests/test_lyrics_worker.py` with simulated downloads and provider responses. For a live test use an authorized test track and a public LRCLIB contact. Confirm Added to library, immediate queueing, playback during lookup and lyric refresh without restarting the song. Repeat offline and with an existing manual file.
 
-On Windows, macOS and Linux, use a disposable host room and muted test media. Open Fullscreen from the main player with a second browser owning playback. Check the queue, art, prayer countdown and remote progress. Close and reopen it, verify the owner and speaker did not change and confirm there is only one audio element. With a test LAN invitation, toggle the room QR in Admin and confirm the display follows it. The default is off. Check the viewport fallback and long titles on a physical monitor.
+On Windows, macOS and Linux, use a disposable host room and muted test media. Open Fullscreen from the main player with a second browser owning playback. Check the queue, art, prayer countdown and remote progress. Toggle prayer times in Admin and save. Confirm the banner and menu disappear on both clients, restart with the switch off and confirm the saved pause settings return after re-enabling. Close and reopen it, verify the owner and speaker did not change and confirm there is only one audio element. With a test LAN invitation, toggle the room QR in Admin and confirm the display follows it. The default is off. Check the viewport fallback and long titles on a physical monitor.
 
 For setup, check `gomusic --help` without invoking installers. Run `python -m pytest tests/test_layout.py` for simulated Windows, macOS and Linux package selection and shared dependency handling. Verify actual installers only on designated native test hosts.
 
@@ -78,3 +79,9 @@ Run `python -m pytest tests/test_portable.py` for storage and browser working-di
 ## Application release checks
 
 `updates.py`, `update_worker.py`, `admin.html` and `admin.js` implement Admin > GoMusic updates. Run `node tests/browser/updates.js` and `python -m pytest tests/test_updates.py` on Windows, macOS and Linux. These tests simulate GitHub responses, use an ephemeral signing key and exercise rollback with a disposable room. On each native host check stable and beta selection, offline playback, a dismissed reminder, disabled installation and browser reconnection after a manual upgrade on loopback port 5556.
+
+## Album and artwork diagnostics
+
+On Windows, macOS and Linux, restart a disposable older room with a missing cover, a custom cover and an unresolved album. Confirm **Albums queued** decreases, the custom cover stays intact and another restart respects retry times. `tests/test_albums.py` covers the version marker, matching and cooldowns.
+
+Host Admin > Artwork processing > Album and artwork log shows ordered lookup steps. The worker in `core/library/artwork.py` records them. `admin_routes.py`, `admin.html` and `admin.js` provide the searchable view. On Windows, macOS and Linux run `python -m pytest tests/test_albums.py tests/test_artwork.py` and `node tests/browser/admin_artwork.js`. In a disposable room, retry a missing cover, expand its row, filter by artist and verify history after restart.

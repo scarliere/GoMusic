@@ -1,6 +1,6 @@
 # GoMusic roadmap
 
-**Stable** 0.16.0 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-25
+**Stable** 0.17.0 local / **GitHub Latest** 0.16.0 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-25
 
 Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
 
@@ -206,6 +206,20 @@ Implemented and tested locally. Online matching and live device verification rem
 - [x] Show progress and separate pending, covered, missing and delayed counts in host Admin.
 
 ## Work log
+
+- **2026-12-25** - Prepared local stable 0.17.0 for main with album recovery, Admin diagnostics, the prayer switch and lyric timing changes. Verified matching versions, 166 Python tests, 15 subtests, 13 Node scripts and diff checks on Windows. Packaging, GitHub publication and native Mac/Linux checks remain pending.
+
+- **2026-12-25** - Improved featured credits, Album Version and standard-edition matching. Reused the artwork worker to queue unresolved albums and missing covers once per app version, preserving custom and successful artwork. Added Admin queue count and provider cooldowns. Windows passed 166 Python tests, 15 subtests and 13 Node scripts. Both reported tracks matched live Deezer covers in a disposable room and restart did not repeat them. Throttling simulated. Native Mac/Linux, large libraries and live browser checks remain open. No release or deployment.
+
+- **2026-12-25** - Reviewed artwork scheduling and SQLite initialization. Existing misses retain retry deadlines on upgrade. The new log does not change matching or force retries. Code inspection only, no runtime changes or live checks.
+
+- **2026-12-25** - Removed estimated lyric pauses from Now Playing and fullscreen. Intro and explicit blank cues keep dots. Both lines stay visible through unmarked gaps. All 13 Windows Node scripts passed, including backward seeks. Live browser and native Mac/Linux checks remain open.
+
+- **2026-12-25** - Added the default-on prayer switch to Admin room settings. Off hides the player banner and navigation, blocks lookups, discards late results and releases prayer locks without restarting manually paused music. Preferences persist. Windows passed 159 Python tests, 15 subtests and 13 Node scripts with offline fixtures. Live MoRA, browser, multi-device and native Mac/Linux checks remain open. No deployment.
+
+- **2026-12-25** - Added host-only Admin album and artwork history. Search or page through the latest 1,000 worker results per room with provider decisions, image outcomes and retry deadlines. No retroactive logs or matching changes. Windows passed 155 Python tests, 15 subtests, 13 Node scripts and diff checks. Live browser, native Mac/Linux and deployment remain open.
+
+- **2026-12-25** - Traced two missing covers in portable beta.2 read-only. Exact metadata replays against Deezer and iTunes found rejected title, edition or featured-credit variants. MusicBrainz returned 503 on exact replays and different credits on simplified searches. Both Deezer covers validated in memory with matching credits. Original per-provider requests are not logged. No library or runtime changes. Matching improvements remain open.
 
 - **2026-12-25** - Built stable 0.16.0 per-user Windows Setup and portable ZIP with the folder-lock fix. Windows passed 153 Python tests, 15 subtests and 13 Node checks. Verified both Start shortcuts, isolated installed runtime, reinstall, uninstall and room preservation. Both ZIP launchers allowed rename with a browser stand-in. Verified a disposable beta.2 room migration and restart. Verified GitHub installer and checksum digests for the stable release. Unsigned. Live playback, real browser shutdown and native Mac/Linux checks remain open.
 

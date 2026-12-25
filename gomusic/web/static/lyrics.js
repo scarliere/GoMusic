@@ -17,19 +17,6 @@ function showLyric(text,next){
   }
 }
 
-function playbackCues(lines){
-  // Estimate unmarked breaks only between sung lines. Explicit blank cues take priority.
-  const cues=[];
-  lines.forEach((line,i)=>{
-    cues.push(line);
-    const next=lines[i+1];
-    if(line[1] && next?.[1] && next[0]-line[0]>=10000){
-      cues.push([line[0]+6000,'']);
-    }
-  });
-  return cues;
-}
-
 function syncLyrics(){
   const id=current?.track_id;
   if(id!==lyricTrack){
@@ -42,7 +29,7 @@ function syncLyrics(){
     const controller=lyricRequest=new AbortController();
     fetch('/api/tracks/'+id+'/lyrics',{signal:controller.signal})
       .then(response=>response.ok?response.json():[])
-      .then(lines=>{if(!controller.signal.aborted)lyricLines=playbackCues(lines)})
+      .then(lines=>{if(!controller.signal.aborted)lyricLines=lines})
       .catch(()=>{}); // Optional lyrics must never interrupt playback.
   }
   if(!lyricLines.length)return;

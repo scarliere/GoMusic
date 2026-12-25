@@ -107,7 +107,7 @@ The server does not start a browser or reconnect speakers. Open the player and c
 
 1. Open `http://localhost:5555` on the host first. If setup appears, confirm the displayed data directory and guest links and set an Admin password of 8 to 128 characters. A speaker picker is available before you join. Apply your choice or keep the current output, then enter a display name and join. The first player normally controls audio. Keep that browser open.
 2. In **Add Music**, upload an MP3 you can play. Queue it from Home and confirm that the intended speakers play it. If prompted, press **Resume audio on this device**. This checks playback independently of a YouTube search.
-3. Review **Prayer times**. Fresh rooms default to Brunei-Muara with 20-minute pauses enabled. History uses Brunei time. Auto DJ starts off.
+3. In **Admin > Room settings**, **Show prayer times and check the schedule** defaults to on. Clear it and choose **Save room** to hide Prayer times and the banner for everyone, stop MoRA lookups and end any prayer pause. Only previously playing music resumes. A request already sent can finish, but its results are discarded. Re-enable the switch to reuse the saved schedule and preferences. Under **Prayer times**, automatic pauses can be disabled separately while keeping notifications. Fresh rooms use Brunei-Muara and 20 minutes. History uses Brunei time. Auto DJ starts off.
 4. Open **Admin** on the host and sign in with your room password. Passwords saved in the room database or portable `.admin` file carry over. Older rooms that used the shared application password must create a new password at `http://localhost:5555` on the host. The portable build keeps its separate password setup. **Prefer this host for playback when it joins** applies to the recognized host.
 5. On the development branch, configure the room and speakers as described below. Have a guest join and queue a second song. Verify the original player keeps playing.
 
@@ -153,7 +153,7 @@ Both Windows launchers use absolute paths and the portable process changes to th
 3. Source installs: use a fresh checkout of the selected tag. Run `scripts/windows/install.ps1`, `sh scripts/linux/install.sh` or `scripts/macos/install.command`. For an existing Windows or Linux service using the same checkout, update the source first and use the service update command above. For macOS stop the login service before updating its checkout and restart it after installing.
 4. Start locally with a room copy. Verify Admin login, playlists, queue, albums and playback before opening LAN access. If startup or migration fails, stop the new host and restore the previous application and its untouched room together.
 
-Admin > GoMusic updates checks public GitHub release metadata at startup and every 24 hours, with a manual check and per-room Beta opt-in. GitHub sees the host network address. No room data is sent. Offline playback remains available. Reminders are browser-local. 0.16.0 has no signing key and requires manual upgrades. The first build containing the trusted key also requires manual installation. Runtime or dependency upgrades always require a full installation.
+Admin > GoMusic updates checks public GitHub release metadata at startup and every 24 hours, with a manual check and per-room Beta opt-in. GitHub sees the host network address. No room data is sent. Offline playback remains available. Reminders are browser-local. 0.17.0 has no signing key and requires manual upgrades. The first build containing the trusted key also requires manual installation. Runtime or dependency upgrades always require a full installation.
 
 
 | Launch method | Default data directory |
@@ -207,7 +207,13 @@ After an unexpected transfer, look for the owner change, the disconnect reason i
 
 ## Album artwork
 
-On the host, open **Admin → Artwork processing** to see progress and the lookup in flight. Checked songs include covers and confirmed misses. Temporary errors appear under Retry later. The panel updates every five seconds while visible.
+On the first online start after a version change, the existing artwork worker queues unresolved albums and previously missing covers. It preserves existing covers, including custom uploads. **Albums queued** counts tracks awaiting album identification, including those with artwork. These tracks may also appear in the pending cover count. A restart continues the queue without resetting completed attempts. Online lookups can be disabled with `GOMUSIC_ONLINE_ARTWORK=0`.
+
+Searches use the main artist and song title, compare featured credits across fields and ignore an Album Version suffix. The resolver prefers a matching standard album over its bonus or deluxe editions. Explicitly tagged editions remain separate. Conflicting guests, different recordings and unrelated releases are rejected. The title and artist saved in the library stay unchanged.
+
+Open **Admin > Artwork processing > Album and artwork log** on the host. Search by title, artist or track ID, then expand a row to see the album decision, provider queries, rejection examples, cover source and scheduled retries. A song can match an album without yielding a cover. Providers after a successful match may never be called. Only completed lookups recorded since this update appear. To investigate an older miss, run another artwork search in Fix Metadata. The log keeps up to 1,000 runs per room across restarts. Deleting a track removes its entries.
+
+On the host, open **Admin > Artwork processing** to see progress and the lookup in flight. Checked songs include covers and confirmed misses. Temporary errors appear under Retry later. The panel updates every five seconds while visible.
 
 Between lookups, the worker checks manual requests and metadata corrections, the current song, Up Next in queue order, then new downloads and uploads. It ranks the remaining library by confirmed user-requested plays. Auto DJ plays do not increase priority. Cached covers and scheduled retry delays are respected.
 

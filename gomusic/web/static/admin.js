@@ -48,7 +48,53 @@ async function refreshDiagnostics(){
 }
 playbackLog.ontoggle=refreshDiagnostics;
 document.addEventListener('visibilitychange',refreshDiagnostics);
-let artTimer,artRequest;
+let artTimer,artRequest,artBefore;
+const artHistory=$('#art-history'),artSearch=$('#art-search');
+function renderArtworkLog(entries){
+  const list=$('#art-events');
+  $('#art-log-status').textContent=entries.length?
+    'Showing '+entries.length+' from the last 1,000 lookups. Select a song for details.':
+    artSearch.value||artBefore?'No matching lookups.':'No recorded lookups yet. Use Fix Metadata to retry a cover.';
+  $('#art-newest').hidden=!artBefore;
+  $('#art-older').hidden=entries.length<50;
+  $('#art-older').onclick=()=>{
+    artBefore=entries[entries.length-1].id;
+    list.scrollTop=0;
+    refreshArtworkProgress();
+  };
+  const previous=new Map(Array.from(list.children,item=>[item.dataset.id,item]));
+  const rows=entries.map(entry=>{
+    const id=String(entry.id);
+    if(previous.has(id))return previous.get(id);
+    const item=document.createElement('li'),details=document.createElement('details');
+    const summary=document.createElement('summary'),body=document.createElement('p');
+    const date=seconds=>new Date(seconds*1000).toLocaleString();
+    item.dataset.id=id;
+    summary.textContent=`${entry.title} - ${entry.artist} (#${entry.track_id})`;
+    const info=document.createElement('span');
+    info.className='muted';
+    info.style.display='block';
+    info.textContent=date(entry.at)+' / '+entry.result;
+    summary.append(info);
+    body.textContent=['Album: '+(entry.album||'Unresolved'),entry.steps,
+      entry.album_due?'Album retry: '+date(entry.album_due):'',
+      entry.cover_due?'Cover retry: '+date(entry.cover_due):''].filter(Boolean).join('\n');
+    details.append(summary,body);
+    item.append(details);
+    return item;
+  });
+  if(rows.length!==list.children.length||rows.some((item,i)=>item!==list.children[i]))list.replaceChildren(...rows);
+}
+artHistory.ontoggle=refreshArtworkProgress;
+$('#art-newest').onclick=()=>{
+  artBefore=null;
+  refreshArtworkProgress();
+};
+artSearch.oninput=()=>{
+  artBefore=null;
+  stopArtworkUpdates();
+  artTimer=setTimeout(refreshArtworkProgress,250);
+};
 function stopArtworkUpdates(){
   clearTimeout(artTimer);
   artRequest?.abort();
@@ -59,8 +105,11 @@ async function refreshArtworkProgress(){
   const request=artRequest=new AbortController();
   const activity=$('#art-activity');
   try{
-    const stats=await api('/api/admin/artwork',{signal:request.signal});
+    let query=artHistory.open?'?log='+encodeURIComponent(artSearch.value):'';
+    if(query&&artBefore)query+='&before='+artBefore;
+    const stats=await api('/api/admin/artwork'+query,{signal:request.signal});
     if(request.signal.aborted)return;
+    if(stats.log)renderArtworkLog(stats.log);
     const checked=stats.found+stats.missing;
     const bar=$('#art-progress');
     bar.max=stats.total||1;
@@ -69,14 +118,16 @@ async function refreshArtworkProgress(){
     for(const name of ['found','pending','missing','delayed']){
       $('#art-'+name).textContent=stats[name].toLocaleString();
     }
+    $('#art-albums').textContent=(stats.albums_pending||0).toLocaleString();
     const state=stats.current?'Checking '+stats.current:
-      stats.pending?'Waiting for the next lookup.':stats.delayed?'Waiting to retry failed lookups.':
+      stats.pending||stats.albums_pending?'Waiting for the next lookup.':stats.delayed?'Waiting to retry failed lookups.':
       stats.missing?'Missing covers retry weekly. You can also use Fix Metadata.':'Up to date.';
     activity.textContent=stats.available?(stats.online?'':'Online searches disabled. ')+state:
       'Artwork processing unavailable. Install Pillow and restart GoMusic.';
   }catch(error){
     if(request.signal.aborted)return;
     if(error.status===401||error.status===403){showAdmin(false);return}
+    if(artHistory.open)$('#art-log-status').textContent='Could not refresh the log. Retrying...';
     activity.textContent='Unable to refresh artwork counts. Retrying…';
   }
   artTimer=setTimeout(refreshArtworkProgress,5000);

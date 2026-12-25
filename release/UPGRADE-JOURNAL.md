@@ -2,6 +2,14 @@
 
 This is the narrative record of how GoMusic evolves. The changelog answers *what shipped*; this journal records *why it changed, how compatibility was protected, and what operators should observe after upgrading*.
 
+## 0.17.0 - 2026-12-25
+
+This backward-compatible update adds room-level prayer controls and persistent artwork diagnostics. Stop the host or login service on Windows, macOS or Linux and preserve the old application and a complete stopped room backup, including hidden files. Update using the same installation method and restart using the same data location.
+
+Startup creates the artwork history table. On first online launch per version, the existing worker queues unresolved albums and missing covers without clearing successful or manual artwork. Expect additional catalog requests while the backlog drains. Subsequent restarts retain retry deadlines. Offline hosts defer the upgrade pass until online lookups are enabled.
+
+Verify Admin login, library and queue order, Albums queued and the artwork log. Confirm the default-on prayer switch respects the previous pause preference. Check that lyrics persist through unmarked gaps. To roll back, stop the updated host and run the previous application with the untouched backup.
+
 ## 0.16.0 - 2026-12-25
 
 The first stable packaged Windows release separates installed files from room data. Windows Setup creates per-user Start menu entries and leaves the room intact on uninstall. It does not install a service. The corrected portable ZIP still keeps Data next to Runtime. Both launchers start the browser outside the program directory so the browser can stay open after shutdown.

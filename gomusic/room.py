@@ -32,6 +32,8 @@ def invitations(host, port, addresses):
 
 def register_room(app, socketio, store, is_host, require_admin, urls):
     room = json.loads(store.setting("room.config", '{"name":"GoMusic"}'))
+    prayer = app.extensions["prayer_scheduler"]
+    app.jinja_env.globals["prayer_active"] = lambda: prayer.active
     guests = set()
     attempts = {}
     lock = threading.Lock()
@@ -102,6 +104,8 @@ def register_room(app, socketio, store, is_host, require_admin, urls):
                 abort(400)
             if "qr_enabled" in data and not isinstance(data["qr_enabled"], bool):
                 return jsonify(error="Invalid QR setting."), 400
+            if "prayer_active" in data and not isinstance(data["prayer_active"], bool):
+                return jsonify(error="Invalid prayer setting."), 400
             name = data.get("name")
             pin = data.get("pin")
             if "pin" in data and pin is None:
@@ -117,7 +121,9 @@ def register_room(app, socketio, store, is_host, require_admin, urls):
                     if pin:
                         updated.update(hash=generate_password_hash(pin), key=secrets.token_urlsafe())
                 updated["qr_enabled"] = data.get("qr_enabled", room.get("qr_enabled", False))
+                updated["prayer_active"] = data.get("prayer_active", prayer.active)
                 store.save_setting("room.config", json.dumps(updated))
+                prayer.set_active(updated["prayer_active"])
                 room = updated
                 app.jinja_env.globals["room_name"] = room["name"]
                 revoke = list(guests) if pin else []
@@ -128,7 +134,7 @@ def register_room(app, socketio, store, is_host, require_admin, urls):
                 socketio.server.disconnect(sid)
             socketio.emit("room_name", room["name"])
         return jsonify(name=room["name"], protected=bool(room.get("hash")),
-                       qr_enabled=room.get("qr_enabled", False), urls=urls)
+                       qr_enabled=room.get("qr_enabled", False), prayer_active=prayer.active, urls=urls)
 
     @app.get("/api/display/qr")
     def display_qr():

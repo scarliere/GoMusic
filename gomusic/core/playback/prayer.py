@@ -250,11 +250,16 @@ class PrayerScheduler:
         self.store, self.room, self.socketio = store, room, socketio
         self.now, self.fetcher = now, fetcher
         self._stop = threading.Event()
+        self._lock = threading.RLock()
+        self.active = json.loads(store.setting("room.config", "{}")).get("prayer_active", True)
+        self._generation = 0
         self._last_event: str | None = None
         self._resume_at: datetime | None = None
         self._resume_playback = False
         saved = json.loads(store.setting("prayer.active_lock", "null"))
-        if saved:
+        if saved and not self.active:
+            store.save_setting("prayer.active_lock", "null")
+        elif saved:
             self._last_event = saved["event"]
             self._resume_at = datetime.fromisoformat(saved["until"])
             self._resume_playback = saved["resume"]
@@ -263,11 +268,42 @@ class PrayerScheduler:
         self._last_refresh_date: date | None = None
         self._next_retry: datetime | None = None
 
+    def set_active(self, active: bool) -> None:
+        with self._lock:
+            if active == self.active:
+                return
+            self.active = active
+            self._generation += 1
+            self._last_refresh_date = self._next_retry = self.last_error = None
+            if not active and self.room.prayer_locked:
+                self._unlock()
+            else:
+                self.socketio.emit("prayer_status", self.status())
+
     def refresh(self) -> int:
+        generation = self._generation
+
+        def cancelled():
+            return not self.active or generation != self._generation
+
+        def open_schedule(*args, **kwargs):
+            if cancelled():
+                raise RuntimeError("Prayer lookup stopped")
+            return urlopen(*args, **kwargs)
+
+        def fetch(year):
+            if self.fetcher is fetch_mora:
+                return fetch_mora(year, opener=open_schedule)
+            return self.fetcher(year)
+
+        if cancelled():
+            return 0
         current = self.now()
-        rows = self.fetcher(current.year)
-        if current.month == 12:
-            rows += self.fetcher(current.year + 1)
+        rows = fetch(current.year)
+        if current.month == 12 and not cancelled():
+            rows += fetch(current.year + 1)
+        if cancelled():
+            return 0
         today_prayers = {row["prayer"] for row in rows if row["date"] == current.date().isoformat()}
         if today_prayers != set(PRAYERS):
             raise RuntimeError("MoRA did not return all five prayer times for today")
@@ -278,15 +314,21 @@ class PrayerScheduler:
                 moment = datetime.fromisoformat(f"{row['date']}T{row['time']}") + timedelta(minutes=offset)
                 adjusted.append({**row, "date": moment.date().isoformat(), "time": moment.strftime("%H:%M")})
             rows = adjusted
-        self.store.replace_prayer_times(rows)
-        self.last_error = None
-        self._last_refresh_date = current.date()
-        self._next_retry = None
-        return len(rows)
+        with self._lock:
+            if cancelled():
+                return 0
+            self.store.replace_prayer_times(rows)
+            self.last_error = None
+            self._last_refresh_date = current.date()
+            self._next_retry = None
+            return len(rows)
 
     def status(self) -> dict:
         now = self.now()
         settings = self.store.prayer_settings()
+        if not self.active:
+            return {**settings, "active": False, "locked": False, "lock_prayer": None,
+                    "resume_at": None, "next": None, "server_now": now.isoformat(), "source_error": None}
         cached = self.store.prayer_times(now.date().isoformat())
         today_rows = [row for row in cached if row["date"] == now.date().isoformat()]
         today_complete = {row["prayer"] for row in today_rows} == set(PRAYERS)
@@ -299,24 +341,32 @@ class PrayerScheduler:
         if next_item:
             next_item["at"] = future[0][0].isoformat()
             next_item["day"] = "today" if future[0][0].date() == now.date() else "tomorrow"
-        return {**settings, "locked": self.room.prayer_locked, "lock_prayer": self.room.prayer_name,
+        return {**settings, "active": True, "locked": self.room.prayer_locked, "lock_prayer": self.room.prayer_name,
                 "resume_at": self._resume_at.isoformat() if self._resume_at else None,
                 "next": next_item, "server_now": now.isoformat(),
                 "source_error": self.last_error or (None if today_complete else "Today's prayer schedule is incomplete")}
 
+    def _unlock(self):
+        self.store.save_setting("prayer.active_lock", "null")
+        self.room.end_prayer_lock(self._resume_playback)
+        target = self.room.master_sid()
+        resume = self._resume_playback
+        self._resume_at = None
+        self._resume_playback = False
+        self.socketio.emit("prayer_status", self.status())
+        if target and resume:
+            self.socketio.emit("prayer_command", {"type": "resume"}, to=target)
+
     def tick(self) -> None:
+        with self._lock:
+            if self.active:
+                self._tick()
+
+    def _tick(self):
         now = self.now()
         settings = self.store.prayer_settings()
         if self.room.prayer_locked and self._resume_at and now >= self._resume_at:
-            self.store.save_setting("prayer.active_lock", "null")
-            self.room.end_prayer_lock(self._resume_playback)
-            target = self.room.master_sid()
-            resume = self._resume_playback
-            self._resume_at = None
-            self._resume_playback = False
-            self.socketio.emit("prayer_status", self.status())
-            if target and resume:
-                self.socketio.emit("prayer_command", {"type": "resume"}, to=target)
+            self._unlock()
             return
         if not settings["enabled"] or self.room.prayer_locked:
             return
@@ -345,6 +395,9 @@ class PrayerScheduler:
 
     def run(self) -> None:
         while not self._stop.wait(1):
+            if not self.active:
+                continue
+            generation = self._generation
             now = self.now()
             if self._last_refresh_date != now.date() and (self._next_retry is None or now >= self._next_retry):
                 today = [row for row in self.store.prayer_times(now.date().isoformat())
@@ -354,8 +407,11 @@ class PrayerScheduler:
                     self.last_error = None
                 else:
                     try:
-                        self.refresh()
+                        if self.refresh():
+                            self.socketio.emit("prayer_status", self.status())
                     except Exception as error:
+                        if generation != self._generation:
+                            continue
                         self.last_error = str(error)
                         self._next_retry = now + timedelta(hours=1)
                         self.socketio.emit("prayer_status", self.status())

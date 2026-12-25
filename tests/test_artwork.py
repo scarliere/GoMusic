@@ -155,6 +155,9 @@ class ArtTests(unittest.TestCase):
             session["admin_authenticated"] = True
         self.assertEqual(self.client.get(path, environ_base={"REMOTE_ADDR":"192.168.1.2"}).status_code,403)
         self.assertEqual(self.client.get(path).json["pending"],1)
+        self.assertNotIn("log", self.client.get(path).json)
+        self.assertEqual(self.client.get(path+"?log=", environ_base={"REMOTE_ADDR":"192.168.1.2"}).status_code,403)
+        self.assertEqual(self.client.get(path+"?log=Song").json["log"],[])
         self.edit("upload", picture("red"))
         for source in ("missing","pending"):
             track = self.store.add_track(source,"Artist",source+".mp3")

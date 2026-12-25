@@ -53,9 +53,9 @@ async function test(){
   ctx.syncLyrics();
   assert.equal(home.textContent,'Fresh');
   for(const [at,line,next] of [
-    [5.9,'Fresh','Verse'],[6,'...','Verse'],[9.9,'...','Verse'],
+    [5.9,'Fresh','Verse'],[6,'Fresh','Verse'],[9.9,'Fresh','Verse'],
     [10,'Verse','Chorus'],[11.5,'...','Chorus'],[14,'...','Chorus'],
-    [15,'Chorus',undefined],[7,'...','Verse']
+    [15,'Chorus',undefined],[7,'Fresh','Verse']
   ]){
     time=at;
     ctx.syncLyrics();

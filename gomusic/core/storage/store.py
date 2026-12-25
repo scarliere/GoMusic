@@ -100,6 +100,12 @@ CREATE TABLE IF NOT EXISTS prayer_times (
   source TEXT NOT NULL DEFAULT 'mora', fetched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY(prayer_date, prayer)
 );
+CREATE TABLE IF NOT EXISTS artwork_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, track_id INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+  at REAL NOT NULL, title TEXT NOT NULL, artist TEXT NOT NULL, album TEXT NOT NULL,
+  result TEXT NOT NULL, steps TEXT NOT NULL, album_due REAL, cover_due REAL
+);
+CREATE INDEX IF NOT EXISTS artwork_log_track ON artwork_log(track_id);
 CREATE TABLE IF NOT EXISTS cover_images (
   key TEXT PRIMARY KEY, large BLOB NOT NULL, small BLOB NOT NULL
 );

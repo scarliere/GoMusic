@@ -4,28 +4,21 @@ from __future__ import annotations
 
 import re
 import time
-import threading
 import unicodedata
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import requests
 
+from gomusic.core.library.catalog_requests import musicbrainz
+
 if TYPE_CHECKING:
     from gomusic.core.storage.store import Store
 
 
-_request_lock = threading.Lock()
-_next_request = 0.0
-
-
 def musicbrainz_get(url, **options):
-    global _next_request
-    with _request_lock:
-        time.sleep(max(0, _next_request - time.monotonic()))
-        _next_request = time.monotonic() + 1.05
     options["headers"] = {"User-Agent": "GoMusic/0.15 (local collaborative player)"}
-    return requests.get(url, **options)
+    return musicbrainz.get(url, **options)
 
 
 @dataclass(frozen=True)

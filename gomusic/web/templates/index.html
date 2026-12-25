@@ -41,7 +41,7 @@
           <input id="auto-dj" type="checkbox" role="switch" aria-label="Auto DJ" disabled>
         </label>
         <form class="random-fill" id="random-fill" hidden><input id="random-count" type="number" min="1" max="50" value="3" required aria-label="Number of random songs"><button type="submit">Add <span id="random-label-count">3</span> songs randomly</button></form><div id="random-status"></div><div id="queue-reorder-status" role="status" aria-live="polite"></div><div id="queue"></div></section></div>
-    <div class="prayer-banner" id="prayer-banner" role="status" aria-live="polite"><strong id="prayer-message">Loading prayer schedule...</strong><span id="prayer-countdown"></span></div>
+    <div class="prayer-banner" id="prayer-banner" hidden role="status" aria-live="polite"><strong id="prayer-message">Loading prayer schedule...</strong><span id="prayer-countdown"></span></div>
     <button class="host-takeover" id="assume-control" type="button" hidden>Assume control on host</button>
   </main>
   {% include '_history_panel.html' %}
@@ -91,9 +91,9 @@
   <script src="/static/queue.js?v=display1"></script>
   <script src="/static/auto-dj.js?v=display1"></script>
   <script src="/static/devices.js?v=display1"></script>
-  <script src="/static/lyrics.js?v=5"></script>
+  <script src="/static/lyrics.js?v=6"></script>
   <script src="/static/selection.js"></script>
-  <script src="/static/app.js?v=updates1"></script>
+  <script src="/static/app.js?v=prayer1"></script>
   {% if show_admin %}<script src="/static/display.js?v=1"></script>{% endif %}
 {% if audio_setup %}<script src="/static/host_audio.js"></script>{% endif %}
 </body></html>

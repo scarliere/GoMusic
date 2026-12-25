@@ -1,4 +1,5 @@
 const access=$('#room-access'), pin=$('#room-pin'), urls=$('#room-urls'), roomStatus=$('#room-status');
+const prayerActive=$('#prayer-active');
 const qrEnabled=$('#qr-enabled'), qr=$('#room-qr');
 access.onchange=()=>{
   pin.required=access.value==='set';
@@ -27,6 +28,8 @@ async function roomSettings(change){
     access.dataset.saved=access.value;
     urls.replaceChildren(...data.urls.map(url=>new Option(url,url)));
     urls.hidden=data.urls.length<2;
+    prayerActive.defaultChecked=prayerActive.checked=data.prayer_active;
+    document.querySelector('a[href="/settings/prayer"]').hidden=!data.prayer_active;
     qrEnabled.defaultChecked=qrEnabled.checked=data.qr_enabled;
     qr.hidden=!data.qr_enabled||!data.urls.length;
     $('#invite-help').textContent=!data.urls.length?'No LAN address available. Check the network and server binding.':
@@ -42,6 +45,7 @@ async function roomSettings(change){
 $('#room-form').onsubmit=event=>{
   event.preventDefault();
   const change={name:$('#room-name').value};
+  if(prayerActive.checked!==prayerActive.defaultChecked)change.prayer_active=prayerActive.checked;
   if(qrEnabled.checked!==qrEnabled.defaultChecked)change.qr_enabled=qrEnabled.checked;
   if(access.value!==access.dataset.saved)change.pin=access.value==='set'?pin.value:'';
   roomSettings(change);

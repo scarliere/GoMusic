@@ -148,7 +148,13 @@ def register_admin_controls(app, socketio, store, require_host_admin, *, started
     @app.get("/api/admin/artwork")
     def admin_artwork():
         require_host_admin()
-        return jsonify(artwork.progress()), 200, {"Cache-Control": "no-store"}
+        stats = artwork.progress()
+        if "log" in request.args:
+            before = request.args.get("before", type=int)
+            if before is not None and not 0 < before < 2**63:
+                abort(400)
+            stats["log"] = artwork.history(request.args["log"].strip()[:200], before)
+        return jsonify(stats), 200, {"Cache-Control": "no-store"}
 
     @app.get("/api/admin/playback-diagnostics")
     def playback_diagnostics():

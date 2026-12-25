@@ -67,7 +67,7 @@ def test_room_gate_and_rotation(tmp_path):
     before = sockets.test_client(app, flask_test_client=guest)
     assert before.is_connected()
     saved = save(pin="023456")
-    assert saved.json == dict(name="Finance", protected=True, qr_enabled=False, urls=["http://192.168.1.20:5556/"])
+    assert saved.json == dict(name="Finance", protected=True, qr_enabled=False, prayer_active=True, urls=["http://192.168.1.20:5556/"])
     assert not before.is_connected()
     assert admin.get(path+"/qr/0").status_code == 404
     assert admin.get("/api/display/qr").status_code == 204

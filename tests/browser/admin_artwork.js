@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('nod
 const nodes={},events={},pending=[];
 let timer;
 const document={
-  createElement:()=>({append(...values){this.values=values}}),
+  createElement:()=>({dataset:{},style:{},append(...values){this.values=values}}),
   querySelector:key=>nodes[key]??={},
   addEventListener:(name,fn)=>events[name]=fn
 };
@@ -17,9 +17,10 @@ vm.runInContext(fs.readFileSync('gomusic/web/static/admin.js','utf8'),ctx);
 async function check(){
   const initial=ctx.refreshArtworkProgress();
   assert.equal(pending[0].url,'/api/admin/artwork');
-  pending[0].finish({total:10,found:6,missing:2,pending:1,delayed:1,available:true,online:true,current:'Track A'});
+  pending[0].finish({total:10,albums_pending:3,found:6,missing:2,pending:1,delayed:1,available:true,online:true,current:'Track A'});
   await initial;
   assert.equal(nodes['#art-progress'].value,8);
+  assert.equal(nodes['#art-albums'].textContent,'3');
   assert.equal(nodes['#art-summary'].textContent,'8 of 10 checked · 80%');
   assert.equal(nodes['#art-activity'].textContent,'Checking Track A');
   const next=timer();
@@ -51,5 +52,20 @@ async function check(){
   await refresh;
   assert.equal(timer,null);
   assert.equal(list.rows.length,1);
+  const log=nodes['#art-history'];
+  const output=document.querySelector('#art-events');
+  output.children=[];
+  output.replaceChildren=(...rows)=>output.children=rows;
+  log.open=true;
+  nodes['#art-search'].value='A & B';
+  const history=log.ontoggle();
+  assert.equal(pending[4].url,'/api/admin/artwork?log=A%20%26%20B');
+  pending[4].finish({total:1,found:0,pending:0,missing:1,delayed:0,online:true,available:true,
+    log:[{id:1,title:'<Song>',artist:'A & B',track_id:9,steps:'MusicBrainz: HTTP 503',at:1700000000,album_due:1700003600}]});
+  await history;
+  const [summary,body]=output.children[0].values[0].values;
+  assert.equal(summary.textContent,'<Song> - A & B (#9)');
+  assert.match(body.textContent,/HTTP 503/);
+  assert.match(body.textContent,/Album retry/);
 }
 check().catch(error=>{console.error(error);process.exitCode=1});

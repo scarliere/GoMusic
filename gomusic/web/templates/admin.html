@@ -10,6 +10,13 @@
 :is(#art-counts,#health-counts){display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:12px}
 :is(#art-counts,#health-counts) dt{color:var(--muted)}
 :is(#art-counts,#health-counts) dd{margin:3px 0;font-size:20px;font-variant-numeric:tabular-nums}
+#art-history{margin-top:12px;overflow-wrap:anywhere}
+#art-history summary{cursor:pointer;padding:8px 0}
+#art-history>summary{color:var(--green)}
+#art-history input{width:100%;box-sizing:border-box}
+#art-events{max-height:24rem;overflow:auto;padding:0;list-style:none}
+#art-events li{border-top:1px solid var(--line);padding:6px 0}
+#art-events p{white-space:pre-line;line-height:1.6;margin:4px 0 12px}
 #art-activity{overflow-wrap:anywhere;min-height:1.5em}
 #playback-log{margin:16px 0;overflow-wrap:anywhere}
 #playback-log summary{cursor:pointer;color:var(--green);padding:10px 0}
@@ -41,6 +48,8 @@
     <p class="muted">Setting a PIN disconnects guests. Share it separately on a trusted LAN.</p>
     <label><input type="checkbox" id="qr-enabled" style="display:inline;width:auto"> Show room join QR code</label>
     <p class="muted">The code opens GoMusic on devices already connected to the network. It contains no Wi-Fi credentials or room PIN.</p>
+    <label><input type="checkbox" id="prayer-active" style="display:inline;width:auto" checked> Show prayer times and check the schedule</label>
+    <p class="muted">Turning this off hides prayer alerts and settings for everyone, stops schedule lookups and ends any prayer pause. Your district and pause preferences are kept.</p>
     <button id="save-room" disabled>Save room</button>
     <p id="room-status" role="status"></p>
   </form>
@@ -98,12 +107,20 @@
   <div class="row"><h2 id="art-heading">Artwork processing</h2><span id="art-summary">Checking library…</span></div>
   <progress id="art-progress" aria-label="Songs checked for artwork"></progress>
   <dl id="art-counts">
+    <div><dt>Albums queued</dt><dd id="art-albums">-</dd></div>
     <div><dt>With covers</dt><dd id="art-found">—</dd></div>
     <div><dt>Pending</dt><dd id="art-pending">—</dd></div>
     <div><dt>Missing</dt><dd id="art-missing">—</dd></div>
     <div><dt>Retry later</dt><dd id="art-delayed">—</dd></div>
   </dl>
   <p id="art-activity" class="muted"></p>
+  <details id="art-history">
+    <summary>Album and artwork log</summary>
+    <input type="search" id="art-search" maxlength="200" aria-label="Search artwork log" placeholder="Song, artist or track ID">
+    <p class="muted" id="art-log-status" role="status"></p>
+    <ol id="art-events" aria-label="Recent album and artwork lookups"></ol>
+    <div class="row"><button id="art-newest" hidden>Newest</button><button id="art-older" hidden>Older</button></div>
+  </details>
 </section>
 <section class="card">
   <div class="row"><h2>Library health</h2><button id="refresh-health">Refresh</button></div>
@@ -138,4 +155,4 @@
 <div class="card"><h2>YouTube downloads</h2>
 <button id="update-downloader">Update yt-dlp</button>
 <p id="update-status" role="status" class="muted">Finish downloads and searches before updating.</p></div><section id="mac-audio" hidden><div class="card"><h2>Mac Bluetooth controls</h2><p>Use System default above to follow the Mac output. Selecting a paired device here changes the system output and starts a connection test.</p><p id="speaker-status" class="muted">Loading…</p><div class="row"><button id="refresh">Refresh paired devices</button><select id="output" aria-label="Mac system output"><option value="">Match the Bluetooth device name</option></select></div></div><div class="card"><h2>Previously paired devices</h2><div id="devices"><div class="skeleton" aria-hidden="true"></div><div class="skeleton" aria-hidden="true"></div></div><p id="action-status" class="muted"></p></div></section></section></main>
-<script src="{{ url_for('static', filename='tool_nav.js',v='15.0') }}"></script><script src="{{ url_for('static',filename='admin.js',v='updates1') }}"></script><script src="/static/output.js"></script><script src="/static/room.js?v=2"></script><script src="/static/host_audio.js"></script></body></html>
+<script src="{{ url_for('static', filename='tool_nav.js',v='15.0') }}"></script><script src="{{ url_for('static',filename='admin.js',v='artlog2') }}"></script><script src="/static/output.js"></script><script src="/static/room.js?v=3"></script><script src="/static/host_audio.js"></script></body></html>

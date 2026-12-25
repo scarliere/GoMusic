@@ -61,3 +61,70 @@ def test_refresh_applies_district_offset_and_keeps_cache_on_failure(room):
     assert failed.status_code == 502 and failed.json == {"error": "offline"}
     assert client.get("/api/prayer-status").json == {**status, "source_error": "offline"}
     assert listener.get_received() == []
+
+
+def test_room_switch_blocks_lookup_and_preserves_preferences(room, tmp_path):
+    client, listener, scheduler = room
+    path = "/api/admin/room"
+    payload = {"name": "Music", "prayer_active": False}
+    headers = {"X-GoMusic-CSRF": "test"}
+    assert client.post(path, json=payload).status_code == 401
+    with client.session_transaction() as session:
+        session.update(admin_authenticated=True, admin_csrf="test")
+    assert client.get(path).json["prayer_active"] is True
+    assert client.post(path, json=payload).status_code == 403
+    assert client.post(path, json=dict(payload, prayer_active="false"), headers=headers).status_code == 400
+    prefs = {"enabled": False, "district": "belait", "duration_minutes": 12}
+    scheduler.store.save_prayer_settings(prefs)
+    assert client.post(path, json=payload, headers=headers).json["prayer_active"] is False
+    assert any(e["name"] == "prayer_status" and not e["args"][0]["active"] for e in listener.get_received())
+    with patch.object(scheduler, "fetcher") as fetch, patch.object(scheduler.store, "prayer_times") as cached:
+        assert client.get("/settings/prayer").location == "/"
+        assert b'href="/settings/prayer" hidden' in client.get("/").data
+        assert client.post("/api/prayer-schedule/refresh").status_code == 409
+        assert client.patch("/api/prayer-settings", json={"enabled": True}).status_code == 409
+        assert client.get("/api/prayer-status").json["next"] is None
+        assert scheduler.refresh() == 0
+        with patch.object(scheduler._stop, "wait", side_effect=[False, True]):
+            scheduler.run()
+        scheduler.tick()
+        fetch.assert_not_called()
+        cached.assert_not_called()
+    with patch("gomusic.app.host_addresses", return_value={"127.0.0.1"}):
+        restored, _ = create_app(tmp_path, testing=True, host="127.0.0.1", port=5556)
+    assert not restored.extensions["prayer_scheduler"].active
+    assert client.post(path, json=dict(payload, prayer_active=True), headers=headers).json["prayer_active"]
+    assert client.get("/api/prayer-settings").json == prefs
+    assert client.get("/settings/prayer").status_code == 200
+    assert b'href="/settings/prayer" hidden' not in client.get("/").data
+
+
+@pytest.mark.parametrize("paused", [True, False])
+def test_turning_off_during_pause_preserves_playback(room, paused):
+    _, _, scheduler = room
+    player = scheduler.room
+    track = scheduler.store.add_track("Song", "Artist", "track.mp3", 180)
+    player.join("a", "1", "Test")
+    assert player.renew("a")
+    assert player.accept_state("a", {"track": scheduler.store.track(track), "time": 5, "paused": paused})
+    scheduler.store.replace_prayer_times([{"date": "2026-06-01", "prayer": "Zohor", "time": "11:30"}])
+    scheduler.tick()
+    assert player.prayer_locked
+    scheduler.set_active(False)
+    assert not player.prayer_locked and player.player_state["paused"] is paused
+    assert scheduler.store.setting("prayer.active_lock") == "null"
+    scheduler.set_active(True)
+    scheduler.tick()
+    assert not player.prayer_locked
+
+
+def test_discard_refresh_after_switch_off(room):
+    _, _, scheduler = room
+
+    def fetch(year):
+        scheduler.set_active(False)
+        return [{"date": "2026-06-01", "prayer": prayer, "time": "12:00"} for prayer in PRAYERS]
+
+    scheduler.fetcher = fetch
+    assert scheduler.refresh() == 0
+    assert scheduler.store.prayer_times() == []

@@ -160,13 +160,47 @@ socket.on('downloads_changed',jobs=>{
   for(const id of downloadStates.keys())if(!jobs.some(job=>job.id===id))downloadStates.delete(id);
 });
 socket.on('bluetooth_status',status=>{bluetoothStatus=status||{};renderBluetoothStatus()});
-function applyPrayerStatus(status){prayerStatus=status||{locked:false};if(prayerStatus.locked){audio.pause();$('#resume-audio').hidden=true}let banner=$('#prayer-banner'),message=$('#prayer-message');banner.classList.toggle('locked',!!status.locked);banner.classList.toggle('error',!!status.source_error);if(status.locked)message.textContent=`Playback paused for ${status.lock_prayer}`;else if(status.next){let day=status.next.day==='tomorrow'?'Tomorrow':'Today';message.textContent=`Next prayer: ${status.next.prayer} ${day} at ${fmtClock(status.next.time)}`}else message.textContent=status.source_error?'Prayer schedule unavailable — using any cached times':'No upcoming prayer time is cached';for(let control of [$('#play'),$('#next'),$('#previous'),$('#progress')])control.disabled=!!status.locked}
+function applyPrayerStatus(status){
+  prayerStatus=status||{locked:false};
+  const banner=$('#prayer-banner'),link=$('a[href="/settings/prayer"]');
+  if(status.active!==undefined){
+    link.hidden=!status.active;
+    banner.hidden=!status.active;
+    if(!status.active && location.pathname==='/settings/prayer')closeTools();
+  }
+  for(const control of [$('#play'),$('#next'),$('#previous'),$('#progress')])control.disabled=!!status.locked;
+  if(status.active===false){
+    $('#prayer-countdown').textContent='';
+    return;
+  }
+  if(status.locked){
+    audio.pause();
+    $('#resume-audio').hidden=true;
+  }
+  const message=$('#prayer-message');
+  banner.classList.toggle('locked',!!status.locked);
+  banner.classList.toggle('error',!!status.source_error);
+  if(status.locked)message.textContent='Playback paused for '+status.lock_prayer;
+  else if(status.next){
+    const day=status.next.day==='tomorrow'?'Tomorrow':'Today';
+    message.textContent='Next prayer: '+status.next.prayer+' '+day+' at '+fmtClock(status.next.time);
+  }else message.textContent=status.source_error?'Prayer schedule unavailable — using any cached times':'No upcoming prayer time is cached';
+}
 setInterval(()=>{
-  $('#prayer-countdown').textContent=prayerCountdown();
+  if(prayerStatus.active!==false)$('#prayer-countdown').textContent=prayerCountdown();
   window.renderDisplay?.();
 },1000);
-setInterval(()=>api(`/api/prayer-status?t=${Date.now()}`).then(applyPrayerStatus).catch(()=>{}),30000);
+let prayerRevision=0;
+async function refreshPrayerStatus(){
+  const revision=++prayerRevision;
+  const status=await api('/api/prayer-status');
+  if(revision===prayerRevision)applyPrayerStatus(status);
+}
+setInterval(()=>{
+  if(prayerStatus.active!==false)refreshPrayerStatus().catch(()=>{});
+},30000);
 socket.on('prayer_status',status=>{
+  prayerRevision++;
   applyPrayerStatus(status);
   if(!status.locked){
     if(pendingOwnership?.state&&elected)joinPlayback();
@@ -192,10 +226,13 @@ socket.on('connect',async()=>{
       return;
     }
   }catch{} // A failed version check must not block rejoining.
-  if(socket.connected)joinPlayback().then(loadQueue);
+  if(socket.connected){
+    refreshPrayerStatus().catch(()=>{});
+    joinPlayback().then(loadQueue);
+  }
 });
 register().then(async()=>{await joinPlayback();const added=Number(new URLSearchParams(location.search).get('added'));
-  await Promise.all([Number.isSafeInteger(added)&&added>0?revealTrack(added):loadTracks(),loadQueue(),api('/api/prayer-status').then(applyPrayerStatus),api('/api/host-capabilities').then(capabilities=>{let link=$('#admin-link');if(link)link.hidden=!capabilities.is_host})])}).catch(error=>{$('#device-name').textContent='Connection failed';$('#device-ip').textContent=error.message;if(!registered){
+  await Promise.all([Number.isSafeInteger(added)&&added>0?revealTrack(added):loadTracks(),loadQueue(),refreshPrayerStatus(),api('/api/host-capabilities').then(capabilities=>{let link=$('#admin-link');if(link)link.hidden=!capabilities.is_host})])}).catch(error=>{$('#device-name').textContent='Connection failed';$('#device-ip').textContent=error.message;if(!registered){
     $('#tracks').innerHTML='<p>Could not join the room. <button type="button">Retry</button></p>';
     $('#tracks').removeAttribute('aria-busy');
     $('#tracks button').onclick=()=>location.reload();

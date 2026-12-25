@@ -79,6 +79,20 @@ The installer bundles the same verified Runtime as the portable ZIP. Start short
 
 ## Application updates
 
-Each non-test host starts one background release checker. Only the channel selection is persisted as `updates.channel` in the room. Checking is independent of playback and yt-dlp updates. The 0.16.0 public key is empty, so every install request is refused. Development trees, unsupported layouts and releases without compatible assets require manual upgrades.
+Each non-test host starts one background release checker. Only the channel selection is persisted as `updates.channel` in the room. Checking is independent of playback and yt-dlp updates. The 0.17.0 public key is empty, so every install request is refused. Development trees, unsupported layouts and releases without compatible assets require manual upgrades.
 
 The separate Python worker is intended for signed application-only changes in a dedicated portable runtime or virtual environment. It stages beside the installed package, retains the previous code and copies the entire stopped room to a private sibling backup before starting the candidate. A failed startup triggers restoration. Allow space for another full room and protect backups like the original. Never use this mechanism to change runtime dependencies. Verify service supervision, locked files, disk exhaustion, interrupted upgrades and recovery on each OS before enabling it.
+
+## Album upgrade queue
+
+After scanning the library, the existing artwork worker compares the application version with the room setting `artwork.version` when online lookups are enabled. One transaction stores the new marker, makes missing album names due and resets delayed missing covers without a key to pending. Available tracks enter the existing scheduler. User refreshes, current playback, the queue and new additions retain priority. A restart keeps completed retries and resumes outstanding work. The application installer does not run any album searches.
+
+`catalog_requests.py` spaces request starts within each process. Deezer searches wait at least 0.2 seconds, iTunes searches 3.1 seconds, and MusicBrainz and Cover Art Archive each use 1.05 seconds. Artist and album lookups share the MusicBrainz limit. Image hosts have separate limits. HTTP 429 and 503 use Retry-After or a 60-second fallback. Deezer quota responses also trigger a cooldown. During a cooldown other providers can still run. Provider timers are in memory, while track retry deadlines persist.
+
+## Artwork history
+
+Room startup creates `artwork_log` in SQLite. The worker saves a snapshot of song metadata, album, ordered decisions, outcome and scheduled retry times in the same transaction as each accepted worker result. Stale worker results are discarded. The newest 1,000 runs are retained per room. Track deletion cascades. No historical attempts are reconstructed. HTTP failures store a status or exception type without exception messages or request headers.
+
+## Prayer availability
+
+The scheduler reads `room.config.prayer_active` before restoring playback locks. It defaults to true independently of `prayer.enabled`, which controls automatic pauses. Disabling skips schedule checks and network calls, invalidates ongoing refreshes and clears any active prayer pause. Cached times and district, duration and pause settings remain in the room. Re-enabling checks the cache before requesting missing times.

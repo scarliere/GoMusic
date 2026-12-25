@@ -615,3 +615,135 @@ def test_unique_local_song_match_needs_no_duration_or_api(room):
         get.assert_not_called()
     assert store.track(new)["album"] == "Album"
     assert cover(store, new)["key"] == "local"
+
+
+def test_lookup_log_explains_provider_failures_and_survives_restart(tmp_path):
+    store = Store(tmp_path / "room.db")
+    track = add(store, "Song", album="")
+    art = Artwork(store, tmp_path, Mock())
+    art.online = True
+    deezer, itunes = Mock(), Mock()
+    deezer.json.return_value = {"data": [deezer_item(title="Song (Live)"),
+                                          deezer_item(artist={"name": "Artist ft. Guest"})]}
+    itunes.json.return_value = {"results": [
+        dict(kind="song", trackName="Song", artistName="Artist", trackTimeMillis=180000,
+             collectionName=name, collectionId=i) for i, name in enumerate(("Album", "Unrelated compilation"))]}
+    error = requests.HTTPError("private URL", response=Mock(status_code=503))
+    with patch("gomusic.core.library.artwork.requests.get", side_effect=[deezer, itunes]), \
+            patch("gomusic.core.library.artwork.musicbrainz_get", side_effect=error), \
+            patch("gomusic.core.library.artwork.time.sleep"):
+        assert art.process()
+    reopened = Artwork(Store(tmp_path / "room.db"), tmp_path, Mock())
+    entry, = reopened.history("song")
+    assert entry["track_id"] == track and entry["album_due"] and entry["cover_due"]
+    steps = entry["steps"]
+    assert steps.index("Deezer") < steps.index("iTunes") < steps.index("MusicBrainz")
+    for reason in ("title mismatch", "artist mismatch", "ambiguous album", "HTTP 503", "No album identified"):
+        assert reason in steps
+    assert "private URL" not in steps and not reopened.history("unrelated")
+    assert not reopened.history("", entry["id"])
+    store.delete_track(track)
+    assert not reopened.history("")
+
+
+def test_lookup_log_keeps_latest_thousand_and_shows_image_success(room):
+    store, music, art = room
+    track = add(store, "Song", album="")
+    with store.connect() as db:
+        db.executemany("""INSERT INTO artwork_log(track_id,at,title,artist,album,result,steps)
+                          VALUES (?,1,'Song','Artist','','No cover','')""", [(track,)] * 1000)
+    response = Mock()
+    response.json.return_value = {"data": [deezer_item()]}
+    with patch("gomusic.core.library.artwork.requests.get", return_value=response), \
+            patch("gomusic.core.library.artwork.catalog_image", return_value=picture()):
+        assert art.process()
+    entries = art.history(str(track))
+    assert len(entries) == 50 and entries[0]["album"] == "Album"
+    assert "Deezer: validated cover" in entries[0]["steps"] and "iTunes" not in entries[0]["steps"]
+    with store.connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM artwork_log").fetchone()[0] == 1000
+
+
+@pytest.mark.parametrize("title,artist,name,credit", [
+    ("Song (Feat. Guest)", "Artist", "Song (feat. Guest) (Album Version)", "Artist"),
+    ("Song", "Artist ft. Guest", "Song", "Artist"),
+    ("Song", "Artist ft. Guest", "Song (feat. Guest)", "Artist"),
+    ("Song (feat. Guest)", "Artist", "Song", "Artist featuring Guest"),
+])
+def test_primary_credit_lookup_keeps_version_and_guest_guards(title, artist, name, credit):
+    track = dict(title=title, artist=artist, duration=182, album="")
+    response = Mock()
+    response.json.return_value = {"data": [
+        deezer_item(title=name, artist={"name": credit}),
+        deezer_item(title="Song (feat. Other)"),
+        deezer_item(title="Song (feat. Guest) [Live]"),
+        deezer_item(title="Song (Remix)"), deezer_item(title="Song (Karaoke)"),
+        deezer_item(title="Song (Instrumental)"), deezer_item(title=name, duration=120)]}
+    with patch("requests.get", return_value=response) as get, patch("time.sleep"):
+        assert len(catalog_candidates(track, "deezer")) == 1
+        assert get.call_args.kwargs["params"]["q"] == "Artist Song"
+    assert (track["title"], track["artist"]) == (title, artist)
+
+
+def test_itunes_prefers_standard_without_guessing_an_edition():
+    track = dict(title="Song (Feat. Guest)", artist="Artist", duration=182, album="")
+    response = Mock()
+    items = [dict(kind="song", trackName="Song (feat. Guest)", artistName="Artist",
+                  trackTimeMillis=180000, collectionName=name, collectionId=i)
+             for i, name in enumerate(("Album (Bonus Track Version)",
+                                       "Album (Deluxe Version) [Bonus Track Version]", "Album"))]
+    response.json.return_value = {"results": items}
+    with patch("requests.get", return_value=response), patch("time.sleep"):
+        assert [m[0] for m in catalog_candidates(track, "itunes")] == ["Album"]
+        items.pop()
+        assert catalog_candidates(track, "itunes") == []
+
+
+def test_upgrade_requeues_once_and_preserves_covers(room):
+    store, music, art = room
+    missed = add(store, "Missed", album="")
+    missing_art = add(store, "Art", album="Known")
+    manual = add(store, "Manual", album="")
+    existing = add(store, "Existing", album="Saved")
+    art.save(missed, "missing", retry=10**10)
+    art.save(missing_art, "missing", retry=10**10)
+    art.save(manual, "manual", "custom", sizes(picture()), album_due=10**10)
+    art.save(existing, "archive", "saved", sizes(picture()))
+    store.save_setting("artwork.version", "previous")
+    with patch.dict("os.environ", GOMUSIC_ONLINE_ARTWORK="0"):
+        assert not Artwork(store, music, Mock()).next_track()
+    assert store.setting("artwork.version") == "previous"
+    with patch.dict("os.environ", GOMUSIC_ONLINE_ARTWORK="1"), \
+            patch("gomusic.core.library.artwork.catalog_candidates", return_value=[]):
+        art = Artwork(store, music, Mock())
+        assert art.progress()["albums_pending"] == 2
+        assert art.process()
+        first = art.history("")[0]["track_id"]
+        deadline = cover(store, first)["due"]
+        assert deadline > 0
+        resumed = Artwork(Store(store.path), music, Mock())
+        assert cover(store, first)["due"] == deadline
+        assert resumed.process() and resumed.process() and not resumed.process()
+        assert {e["track_id"] for e in resumed.history("")} == {missed, missing_art, manual}
+        assert resumed.progress()["albums_pending"] == 0
+    assert cover(store, manual)["key"] == "custom"
+    assert cover(store, existing)["key"] == "saved"
+
+
+def test_limits_space_requests_and_skip_only_throttled_provider():
+    from gomusic.core.library.catalog_requests import CatalogCooldown, RequestLimit
+    limit, other = RequestLimit(3.1), RequestLimit(0.2)
+    throttled = Mock(status_code=429, headers={"Retry-After": "120"})
+    with patch("requests.get", side_effect=[Mock(status_code=200), throttled, Mock(status_code=200),
+                                           Mock(status_code=200)]) as get, \
+            patch("time.monotonic", return_value=100) as clock, patch("time.sleep") as sleep:
+        limit.get("test")
+        limit.get("test")
+        sleep.assert_called_once_with(pytest.approx(3.1))
+        clock.return_value = 219
+        with pytest.raises(CatalogCooldown):
+            limit.get("test")
+        other.get("test")
+        clock.return_value = 220
+        limit.get("test")
+        assert get.call_count == 4
