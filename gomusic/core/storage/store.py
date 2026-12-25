@@ -154,6 +154,7 @@ class Store(LibraryQueries, QueueQueries, PlaylistsQueries, HistoryQueries, Sett
                 "album": "ALTER TABLE tracks ADD COLUMN album TEXT NOT NULL DEFAULT ''",
                 "album_artist": "ALTER TABLE tracks ADD COLUMN album_artist TEXT NOT NULL DEFAULT ''",
                 "album_key": "ALTER TABLE tracks ADD COLUMN album_key TEXT NOT NULL DEFAULT ''",
+                "catalog_duration": "ALTER TABLE tracks ADD COLUMN catalog_duration REAL",
                 "album_due": "ALTER TABLE tracks ADD COLUMN album_due REAL DEFAULT 0",
                 "source_id": "ALTER TABLE tracks ADD COLUMN source_id TEXT",
                 "source_url": "ALTER TABLE tracks ADD COLUMN source_url TEXT",
@@ -169,6 +170,11 @@ class Store(LibraryQueries, QueueQueries, PlaylistsQueries, HistoryQueries, Sett
             db.executescript("""
                 CREATE INDEX IF NOT EXISTS tracks_album ON tracks(album_key);
                 CREATE INDEX IF NOT EXISTS tracks_album_due ON tracks(album_due,id) WHERE album='';
+                CREATE TRIGGER IF NOT EXISTS clear_duration_warning AFTER UPDATE OF title,artist,duration ON tracks
+                WHEN old.catalog_duration IS NOT NULL AND
+                     (new.title!=old.title OR new.artist!=old.artist OR new.duration!=old.duration) BEGIN
+                  UPDATE tracks SET catalog_duration=NULL WHERE id=new.id;
+                END;
                 CREATE TRIGGER IF NOT EXISTS rematch_album_metadata AFTER UPDATE OF title,artist ON tracks
                 WHEN new.title!=old.title OR new.artist!=old.artist BEGIN
                   UPDATE tracks SET album_due=0 WHERE id=new.id AND album='';

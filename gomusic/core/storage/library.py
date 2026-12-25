@@ -31,7 +31,7 @@ class LibraryQueries:
         order = ", ".join(
             f"{column} {order_direction}" for column in order_columns.get(sort_by, order_columns["alpha"])
         )
-        columns = "id" if ids_only else ("id,title,artist,duration,album,album_artist" if limit else "*")
+        columns = "id" if ids_only else ("id,title,artist,duration,album,album_artist,catalog_duration" if limit else "*")
         sql = f"SELECT {columns} FROM available_tracks"
         params = []
         if query:

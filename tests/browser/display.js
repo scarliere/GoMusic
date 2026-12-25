@@ -41,4 +41,30 @@ async function check(){
   assert.match(nodes['#display-status'].textContent,/Zohor.*Resumes in/);
   assert.equal(nodes['#display-time'].textContent,'0:30');
 }
-check().catch(error=>{console.error(error);process.exitCode=1});
+async function guestCheck(){
+  const events={};
+  const guestSocket={...socket,on(event,listener){(events[event]??=[]).push(listener)}};
+  const emit=(event,data)=>events[event].forEach(listener=>listener(data));
+  const button=nodes['#open-display'];
+  button.hidden=true;
+  nodes['#display'].open=false;
+  delete nodes['#display-qr'];
+  const guest=vm.createContext({document,io:()=>guestSocket,setInterval:noop,performance:{now:()=>0}});
+  for(const file of ['player-state','display']){
+    vm.runInContext(fs.readFileSync('gomusic/web/static/'+file+'.js','utf8'),guest);
+  }
+  emit('playback_ownership',{is_master:true,assigned_playback:false});
+  await button.onclick();
+  assert.equal(nodes['#display'].open,false);
+  for(const loss of ['playback_ownership','disconnect']){
+    emit('playback_ownership',{is_master:true,assigned_playback:true});
+    assert.equal(button.hidden,false);
+    await button.onclick();
+    assert.equal(nodes['#display'].open,true);
+    assert.equal(nodes['#display-qr'],undefined);
+    emit(loss,{is_master:false});
+    assert.equal(button.hidden,true);
+    assert.equal(nodes['#display'].open,false);
+  }
+}
+check().then(guestCheck).catch(error=>{console.error(error);process.exitCode=1});

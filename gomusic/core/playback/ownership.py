@@ -20,6 +20,7 @@ class PlaybackRoom:
         self.store = store
         self.prefer_host = bool(store and store.setting("playback.prefer_host") == "1")
         self.auto_dj = bool(store and store.setting("playback.auto_dj") == "1")
+        self.assigned_sid = None
         self.holder = None
         self.expires = 0
         self.updated = None
@@ -60,6 +61,7 @@ class PlaybackRoom:
     def _transition(self, previous, reason):
         current = self._owner()
         if previous != current:
+            self.assigned_sid = None
             self._record(f"{previous} → {current} · {reason}")
 
     def section(self, sid, path):
@@ -131,6 +133,7 @@ class PlaybackRoom:
             previous = self._owner()
             self.members.move_to_end(sid, last=False)
             self._transition(previous, "Admin moved playback")
+            self.assigned_sid = sid
             return True
 
     def set_preference(self, enabled):
@@ -238,6 +241,7 @@ class PlaybackRoom:
                        "master_name": master_name, "state": state, "auto_dj": self.auto_dj,
                        "prayer_locked": self.prayer_locked, "prayer_name": self.prayer_name,
                        "host_verified": bool(member.get("host_verified")),
+                       "assigned_playback": sid == master == self.assigned_sid,
                        "can_assume_control": bool(member.get("host_verified")) and sid != master})
                 for index, (sid, member) in enumerate(self.members.items())
             ]

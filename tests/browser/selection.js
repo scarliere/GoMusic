@@ -7,7 +7,7 @@ const $ = key => nodes[key] ??= {querySelectorAll: () => [], setAttribute() {}};
 const calls = [];
 let rejectQueue = true;
 const context = vm.createContext({
-  $, URLSearchParams, tracks: [], deviceId: 'guest', toast() {},
+  $, esc:String, fmt:String, URLSearchParams, tracks: [], deviceId: 'guest', toast() {},
   async api(url, options) {
     calls.push([url, options]);
     if (url.startsWith('/api/tracks?')) return [8, 4, 7];
@@ -18,6 +18,12 @@ for (const name of ['library', 'selection']) {
   vm.runInContext(fs.readFileSync('gomusic/web/static/'+name+'.js','utf8'), context);
 }
 async function check() {
+  const song={title:'Track',artist:'Artist',duration:216,id:5};
+  assert.doesNotMatch(context.trackRow(song),/duration-warning/);
+  assert.ok(context.trackRow(song).includes('<small>Artist · 216</small>'));
+  assert.ok(context.trackRow({...song,album:'  '}).includes('<small>Artist · 216</small>'));
+  assert.ok(context.trackRow({...song,album:'Homesick'}).includes('<small>Artist · Homesick · 216</small>'));
+  assert.match(context.trackRow({...song,catalog_duration:229}),/Duration mismatch \(catalog 229\)/);
   $('#select-songs').onclick();
   const pick = (value, checked) => $('#tracks').onchange({target: {type: 'checkbox', value, checked}});
   pick('4', true);

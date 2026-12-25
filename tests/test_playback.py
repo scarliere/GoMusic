@@ -67,6 +67,19 @@ class PlaybackTests(unittest.TestCase):
         with patch("gomusic.core.playback.ownership.time.monotonic", return_value=room.expires+1):
             self.assertTrue(room.renew("phone"))
 
+    def test_fullscreen_assignment_ends_on_handoff(self):
+        room = PlaybackRoom()
+        room.join("a", "1", "First")
+        room.join("b", "2", "Second")
+        self.assertFalse(dict(room.statuses())["a"]["assigned_playback"])
+        room.promote("b")
+        self.assertTrue(dict(room.statuses())["b"]["assigned_playback"])
+        self.assertFalse(dict(room.statuses())["a"]["assigned_playback"])
+        room.promote("a")
+        room.leave("a")
+        self.assertTrue(room.is_master("b"))
+        self.assertFalse(dict(room.statuses())["b"]["assigned_playback"])
+
     def test_room_restart_preserves_dj_position_and_requests(self):
         self.store.register_device("guest", "Guest", "192.168.1.20", None, "")
         (self.root / "music" / "3.mp3").touch()

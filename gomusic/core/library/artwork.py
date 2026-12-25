@@ -34,6 +34,12 @@ def note(track, detail):
     track.setdefault("_steps", []).append(detail)
 
 
+def provider_failure(track, label, operation, exc):
+    reason = failure(exc)
+    note(track, f"{label} {operation} failed: {reason}")
+    track.setdefault("_failures", {})[f"{label} {reason}"] = exc
+
+
 def failure(exc):
     # Exception messages may include request URLs, credentials or local paths.
     if isinstance(exc, catalog_requests.CatalogCooldown):
@@ -44,8 +50,22 @@ def failure(exc):
 
 FEATURE = re.compile(r"(?i)\s+(?:[\[(]\s*)?(?:ft|feat|featuring)\.?\s+([^()\[\]]+?)[)\]]?\s*$")
 ALBUM_VERSION = re.compile(r"(?i)\s+(?:[\[(]album version[)\]]|[-\u2013\u2014]\s*album version)\s*$")
-EDITION = re.compile(r"(?i)(?:\s+(?:[\[(](?:deluxe|bonus tracks?)(?: edition| version)?[)\]]|"
-                     r"(?:[-\u2013\u2014]\s*)?(?:deluxe|bonus tracks?) (?:edition|version)))+$")
+# These suffixes rank eligible catalog albums only. Never strip them from library tags.
+EDITION = re.compile(
+    r"""(?ix)
+    \s+ (?: [-\u2013\u2014:]\s* )?
+    (?P<bracket>[\[(]\s*)?
+    (?:
+        (?: (?:super[\s-]+)?deluxe | expanded | (?:japan(?:ese)?\s+)?bonus\s+tracks? )
+        (?: \s+ (?:edition|version) )?
+      | (?: special | limited | platinum | tour | international | collector['\u2019]?s )
+        \s+ (?:edition|version)
+      | (?: \d{1,3}(?:st|nd|rd|th)\s+ )? anniversary
+        (?: \s+ (?:super\s+)?deluxe )? \s+ edition
+    )
+    (?(bracket)\s*[\])]) $
+    """
+)
 
 
 def recording(title, artist):
@@ -63,6 +83,11 @@ def search_terms(track, by_album):
 def song_mismatch(track, name, credit):
     title, artist, guest = recording(track["title"], track["artist"])
     other_title, other_artist, other_guest = recording(name, credit)
+    # A comma alone can be part of a band name. Require an explicit matching guest.
+    if other_guest and not guest and "," in artist:
+        primary, secondary = artist.rsplit(",", 1)
+        if normalized(secondary) == other_guest and normalized(primary) == normalized(other_artist):
+            artist, guest = primary, other_guest
     reason = mismatch(title, artist, other_title, other_artist)
     if reason:
         return reason
@@ -72,7 +97,9 @@ def song_mismatch(track, name, credit):
 
 
 def standard_key(album, artist):
-    base = EDITION.sub("", album)
+    base = album
+    while match := EDITION.search(base):
+        base = base[:match.start()]
     return album_key(base, artist) if base != album else None
 
 
@@ -85,6 +112,26 @@ def mismatch(title, artist, name, credit):
 
 def normalized(value):
     return " ".join(re.findall(r"\w+", unicodedata.normalize("NFKC", value).casefold()))
+
+
+def catalog_payload(response, provider):
+    response.raise_for_status()
+    payload = response.json()
+    error = payload.get("error") if isinstance(payload, dict) else None
+    if provider == "deezer" and isinstance(error, dict) and error.get("code") in (4, 700):
+        catalog_requests.deezer.defer()
+        raise catalog_requests.CatalogCooldown()
+    if not isinstance(payload, dict) or error:
+        raise ValueError("Invalid catalog response")
+    return payload
+
+
+def deezer_detail(kind, identifier):
+    response = catalog_requests.deezer.get(f"https://api.deezer.com/{kind}/{identifier}", timeout=10)
+    data = catalog_payload(response, "deezer")
+    if data.get("id") != identifier:
+        raise requests.RequestException("Unexpected Deezer record")
+    return data
 
 
 def catalog_candidates(track, provider, *, by_album=False):
@@ -100,14 +147,9 @@ def catalog_candidates(track, provider, *, by_album=False):
     else:
         response = catalog_requests.itunes.get("https://itunes.apple.com/search", params={
             "term": f"{artist} {title}", "entity": "album" if by_album else "song", "media": "music", "limit": 25}, timeout=10)
-    response.raise_for_status()
-    payload = response.json()
-    error = payload.get("error") if isinstance(payload, dict) else None
-    if provider == "deezer" and isinstance(error, dict) and error.get("code") in (4, 700):
-        catalog_requests.deezer.defer()
-        raise catalog_requests.CatalogCooldown()
-    if not isinstance(payload, dict) or error:
-        raise ValueError("Invalid catalog response")
+    payload = catalog_payload(response, provider)
+    recordings = {}
+    checks = 0
     matches = []
     rejected = {}
     items = payload.get("data" if provider == "deezer" else "results", [])
@@ -134,13 +176,26 @@ def catalog_candidates(track, provider, *, by_album=False):
             if not all(isinstance(value, str) for value in (name, credit, album, album_artist)):
                 continue
             reason = mismatch(title, artist, name, credit) if by_album else song_mismatch(track, name, credit)
-            if reason:
+            verify_leads = (reason == "artist mismatch" and provider == "deezer" and not by_album
+                            and "," in artist and normalized(artist.split(",", 1)[0]) == normalized(credit)
+                            and type(item.get("id")) is int)
+            if reason and not verify_leads:
                 rejected.setdefault(reason, f"{name[:90]} / {credit[:90]}")
                 continue
             if not by_album:
                 if not math.isfinite(duration) or duration <= 0:
                     continue
-                if track["duration"] and abs(duration - track["duration"]) > 8:
+                gap = abs(duration - track["duration"]) if track["duration"] else 0
+                if gap > 8:
+                    if (not track.get("album") and album.strip() and not reason
+                            and normalized(name) == normalized(track["title"])
+                            and normalized(credit) == normalized(track["artist"])
+                            and (not track.get("album_artist") or
+                                 normalized(track["album_artist"]) == normalized(album_artist))):
+                        track.setdefault("_lengths", []).append(duration)
+                        match = (album.strip(), album_artist.strip(), key, url)
+                        track.setdefault("_alternates", {}).setdefault(provider, []).append(
+                            (duration, match, item.get("id")))
                     rejected.setdefault("duration mismatch", f"{duration:g}s vs {track['duration']:g}s")
                     continue
             if not album.strip() or (track.get("album") and
@@ -151,6 +206,21 @@ def catalog_candidates(track, provider, *, by_album=False):
                     album_key(album, album_artist) != album_key(album, track["album_artist"])):
                 rejected.setdefault("album artist mismatch", album_artist[:90])
                 continue
+            # Deezer search can omit co-leads. Only verify otherwise eligible primary-artist hits.
+            if verify_leads:
+                if checks >= 3:
+                    note(track, "Deezer: too many possible collaborations to verify")
+                    return []
+                checks += 1
+                detail = deezer_detail("track", item["id"])
+                leads = [person["name"] for person in detail["contributors"] if person.get("role") == "Main"]
+                if detail["album"]["id"] == release["id"] and not song_mismatch(track, name, ", ".join(leads)):
+                    code = detail.get("isrc")
+                    recordings[key] = code if isinstance(code, str) else None
+                    note(track, f"Deezer: verified main artists for {album}")
+                else:
+                    rejected.setdefault("main artist mismatch", ", ".join(leads)[:90])
+                    continue
             matches.append((album.strip(), album_artist.strip(), key, url))
         except (KeyError, TypeError, ValueError, AttributeError):
             continue
@@ -164,10 +234,20 @@ def catalog_candidates(track, provider, *, by_album=False):
         releases = {album_key(album, credit or artist) for album, credit, *_ in matches}
         preferred = [m for m in matches if standard_key(m[0], m[1] or artist) not in releases]
         if len(preferred) < len(matches):
-            note(track, f"{label}: preferred standard album over bonus or deluxe editions")
+            note(track, f"{label}: preferred standard album over alternate editions")
         matches = preferred
+    # Prefer a verified title single only when all alternatives share its recording ID.
+    if len(matches) > 1 and recordings and not track.get("album"):
+        codes = {recordings.get(m[2]) for m in matches}
+        singles = [m for m in matches if normalized(m[0]) == normalized(title)]
+        if len(codes) == 1 and all(codes) and len(singles) == 1:
+            release = deezer_detail("album", int(singles[0][2].split(":")[1]))
+            if release.get("record_type") == "single" and release.get("nb_tracks") == 1:
+                note(track, "Deezer: selected verified single for the same recording")
+                return singles
     # A song appearing on several releases is not enough evidence to choose its album.
     if len({album_key(album, credit or artist) for album, credit, _, _ in matches}) > 1:
+        track["_ambiguous"] = True
         names = list(dict.fromkeys(m[0] for m in matches))
         note(track, f"{label}: ambiguous album or edition ({', '.join(names)[:300]})")
         return []
@@ -251,6 +331,9 @@ def candidates(track, *, by_album=False):
             rejected.setdefault("different recording version", comment[:90])
             continue
         if track["duration"] and (not rec.get("length") or abs(rec["length"]/1000-track["duration"]) > 8):
+            if (rec.get("length") and rec["length"] > 0 and normalized(credit) == normalized(track["artist"])
+                    and normalized(rec["title"]) == normalized(track["title"])):
+                track.setdefault("_lengths", []).append(rec["length"]/1000)
             rejected.setdefault("duration missing or mismatched", f"{rec.get('length')} ms vs {track['duration']:g}s")
             continue
         for release in rec.get("releases", []):
@@ -265,7 +348,9 @@ def candidates(track, *, by_album=False):
                 continue
             key = str(uuid.UUID(group["id"]))
             if album:
-                track.setdefault("_archive_albums", {})[key] = album
+                names = track.setdefault("_archive_albums", {})
+                if key not in names or standard_key(album, artist) != album_key(names[key], artist):
+                    names[key] = album
             matches.append((kind != "Album", release.get("date") or "9999", key))
     note(track, f"MusicBrainz: {len(records)} recordings, {len(matches)} eligible official releases")
     if records and not matches and not rejected:
@@ -355,6 +440,41 @@ class Artwork:
                 db.execute("""UPDATE covers SET source='pending',due=0
                               WHERE key IS NULL AND source IN ('missing','pending') AND due>0""")
 
+    def resolve_duration_mismatch(self, track):
+        # Album evidence can resolve artwork without accepting a different playback duration.
+        alternatives = track.get("_alternates", {})
+        deezer = alternatives.get("deezer", [])
+        itunes = alternatives.get("itunes", [])
+        if len(deezer) != 1:
+            return False
+        duration, match, song_id = deezer[0]
+        album, artist, key, url = match
+        if itunes:
+            if len(itunes) != 1:
+                return False
+            other_duration, other, _ = itunes[0]
+            if (abs(duration - other_duration) > 2 or
+                    album_key(album, artist or track["artist"]) != album_key(other[0], other[1] or track["artist"])):
+                return False
+            track["_catalog_matches"]["itunes"] = [other]
+            note(track, "Deezer and iTunes agree on album and duration despite local mismatch")
+        else:
+            if (type(song_id) is not int or normalized(album) != normalized(track["title"])
+                    or abs(duration - track["duration"]) > min(15, duration * .06)):
+                return False
+            detail = deezer_detail("album", int(key.split(":")[1]))
+            artist = (detail.get("artist") or {}).get("name", "")
+            songs = (detail.get("tracks") or {}).get("data", [])
+            if (detail.get("record_type") != "album" or normalized(artist) != normalized(track["artist"])
+                    or normalized(detail.get("title", "")) != normalized(album)
+                    or not any(song.get("id") == song_id for song in songs)):
+                return False
+            note(track, "Deezer: verified title track in album listing despite duration mismatch")
+        track["album"], track["album_artist"] = album, artist
+        track["_catalog_matches"]["deezer"] = [(album, artist, key, url)]
+        track["_album_provider"] = "deezer"
+        return True
+
     def resolve_album(self, track):
         """Resolve metadata independently of image availability, retaining the same response for artwork."""
         if track.get("album"):
@@ -394,7 +514,7 @@ class Artwork:
                     track["_album_provider"] = provider
                     return
             except (requests.RequestException, ValueError, TypeError) as exc:
-                note(track, f"{PROVIDERS[provider]} album lookup failed: {failure(exc)}")
+                provider_failure(track, PROVIDERS[provider], "album lookup", exc)
                 track["_album_error"] = exc
         try:
             track["_archive_keys"] = candidates(track)
@@ -410,8 +530,18 @@ class Artwork:
                                               if names.get(k) == track["album"]]
                     return
         except (requests.RequestException, ValueError, TypeError) as exc:
-            note(track, f"MusicBrainz album lookup failed: {failure(exc)}")
+            provider_failure(track, "MusicBrainz", "album lookup", exc)
             track["_album_error"] = exc
+        lengths = track.get("_lengths")
+        if lengths and not track.get("_ambiguous"):
+            track["_catalog_duration"] = min(lengths, key=lambda d: abs(d - track["duration"]))
+            note(track, f"Duration mismatch: local {track['duration']:g}s, catalog {track['_catalog_duration']:g}s")
+            try:
+                if self.resolve_duration_mismatch(track):
+                    return
+            except (requests.RequestException, ValueError, TypeError, AttributeError) as exc:
+                provider_failure(track, "Deezer", "album verification", exc)
+                track["_album_error"] = exc
         note(track, "No album identified")
 
     def resolve(self, track):
@@ -471,7 +601,7 @@ class Artwork:
                             return provider, key, images
                         note(track, f"{label}: HTTP 404, cover not found" if data is None else f"{label}: empty cover response")
                 except (requests.RequestException, ValueError, TypeError) as exc:
-                    note(track, f"{label} artwork failed: {failure(exc)}")
+                    provider_failure(track, label, "artwork", exc)
                     errors.append(exc)
             if not track.get("album") and track.get("_album_error"):
                 errors.append(track["_album_error"])
@@ -538,6 +668,9 @@ class Artwork:
             db.execute("UPDATE covers SET source=?, key=?, token=?, due=? WHERE track_id=?",
                        (source, key, uuid.uuid4().hex, retry, track_id))
             if lookup is not None:
+                if "_catalog_duration" in lookup:
+                    db.execute("UPDATE tracks SET catalog_duration=? WHERE id=?",
+                               (lookup["_catalog_duration"], track_id))
                 entry = db.execute("""INSERT INTO artwork_log
                     (track_id,at,title,artist,album,result,steps,album_due,cover_due)
                     VALUES (?,?,?,?,?,?,?,?,?)""",
@@ -565,7 +698,7 @@ class Artwork:
         # COALESCE stops at the first eligible tier. Never bypass retry delays.
         with self.store.connect() as db:
             return db.execute("""
-                SELECT t.id,t.filename,t.artist,t.title,t.duration,t.album,t.album_artist,t.album_due,c.source,c.token,c.key,c.due
+                SELECT t.id,t.filename,t.artist,t.title,t.duration,t.catalog_duration,t.album,t.album_artist,t.album_due,c.source,c.token,c.key,c.due
                 FROM covers c JOIN tracks t ON t.id=c.track_id
                 WHERE c.track_id=COALESCE(
                     (SELECT track_id FROM available_covers WHERE due=-1 ORDER BY track_id DESC LIMIT 1),
@@ -626,7 +759,9 @@ class Artwork:
             if not key and not row["album"] and not row.get("_archive_keys"):
                 note(row, "No online image request without an album or release ID")
         except Exception as exc:
-            row["_result"] = f"Lookup failed ({failure(exc)})"
+            failures = row.get("_failures", {})
+            detail = ", ".join(failures) if exc in failures.values() else failure(exc)
+            row["_result"] = f"Lookup failed ({detail})"
             LOG.warning("Artwork lookup for track %s failed (%s)", row["id"], type(exc).__name__)
             source, key, images, retry = row["source"], row["key"], None, time.time() + 3600
         finally:
@@ -636,8 +771,12 @@ class Artwork:
         if not row["album"]:
             album_due = row["album_due"] if (row["album_due"] or 0) > time.time() else (
                 time.time() + (3600 if row.get("_album_error") else 7*86400))
+        if not original_album[0] and row["album"]:
+            row.setdefault("_catalog_duration", None)
+        changed = album != original_album or ("_catalog_duration" in row and
+                                              row["_catalog_duration"] != row.get("catalog_duration"))
         if self.save(row["id"], source, key, images, row["token"], retry,
-                     album=album if album != original_album else None, album_due=album_due, lookup=row) and album != original_album:
+                     album=album if album != original_album else None, album_due=album_due, lookup=row) and changed:
             self.socket.emit("library_changed")
         return True
 

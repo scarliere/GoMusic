@@ -1,5 +1,7 @@
 // The display reads the existing player and never joins the playback election.
 const displayPanel=$('#display');
+const displayButton=$('#open-display');
+const hostDisplay=!displayButton.hidden;
 let displayedQueue;
 function renderDisplay(){
   if(!displayPanel.open)return;
@@ -31,16 +33,27 @@ function renderDisplay(){
   }
 }
 function refreshDisplayInvite(){
+  if(!hostDisplay)return;
   $('#display-invite').hidden=true;
   if(displayPanel.open&&socket.connected)$('#display-qr').src='/api/display/qr?t='+Date.now();
   else $('#display-qr').removeAttribute('src');
 }
-$('#display-qr').onload=()=>{$('#display-invite').hidden=!displayPanel.open};
+if(hostDisplay){
+  $('#display-qr').onload=()=>{$('#display-invite').hidden=!displayPanel.open};
+}else{
+  const setAssigned=assigned=>{
+    displayButton.hidden=!assigned;
+    if(!assigned&&displayPanel.open)displayPanel.close();
+  };
+  socket.on('playback_ownership',status=>setAssigned(status.is_master&&status.assigned_playback));
+  socket.on('disconnect',()=>setAssigned(false));
+}
 socket.on('room_name',refreshDisplayInvite);
 socket.on('connect',refreshDisplayInvite);
 socket.on('disconnect',refreshDisplayInvite);
 let enteredFullscreen=false;
-$('#open-display').onclick=async()=>{
+displayButton.onclick=async()=>{
+  if(displayButton.hidden)return;
   displayPanel.showModal();
   renderDisplay();
   refreshDisplayInvite();

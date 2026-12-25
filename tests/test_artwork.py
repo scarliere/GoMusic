@@ -84,6 +84,16 @@ class ArtTests(unittest.TestCase):
             response.json.return_value={"recordings":[match]}
             track = dict(self.store.track(self.id), album="")
             self.assertEqual(candidates(track),[album,single])
+            response.json.return_value={"recordings":[dict(match,length=210000)]}
+            self.assertEqual(candidates(track), [])
+            self.assertEqual(track.pop("_lengths"), [210])
+            standard = dict(release(album, "Album"), title="Homesick")
+            special = dict(standard, title="Homesick (Expanded Edition)")
+            for pair in ([standard, special], [special, standard]):
+                response.json.return_value = {"recordings": [dict(match, releases=pair)]}
+                fresh = dict(track, _archive_albums={})
+                self.assertEqual(candidates(fresh), [album])
+                self.assertEqual(fresh["_archive_albums"][album], "Homesick")
             response.json.return_value={"recordings":[dict(match,length=300000),dict(match,title="Song (live)"),
                 dict(match,disambiguation="live"),dict(match,releases=[release(album,"Album","Bootleg")]),
                 dict(match,**{"artist-credit":[{"name":"Other"}]})]}

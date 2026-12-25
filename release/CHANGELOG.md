@@ -2,6 +2,13 @@
 
 All notable GoMusic changes are recorded here. Versions follow [GoMusic's `X.Y.Z` policy](VERSIONING.md).
 
+## [0.19.0] - 2026-12-26
+
+- Show resolved albums on Home and flag duration mismatches while keeping local playback timing. Normal matching allows eight seconds. Verified album and artwork fallbacks retain the warning.
+- Recognize featured and collaborating artists and more alternate album editions. Name failing providers in new artwork log summaries.
+- Let the browser assigned playback by Admin open Fullscreen until handoff or disconnect. Room QR access stays on the host.
+- Backward-compatible update with an automatic nullable catalog duration column. Restart and verify the library, artwork and playback. Restore the previous program and stopped room backup together for rollback.
+
 ## [0.18.0] - 2026-12-26
 
 - Enable host-approved GitHub updates for writable Windows portable copies. Verify the full ZIP against the pinned Ed25519 key before shutting down.

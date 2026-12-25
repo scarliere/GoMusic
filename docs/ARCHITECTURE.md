@@ -19,6 +19,8 @@ Start with the [feature index](FEATURES.md) for a change or [message flows](DATA
 
 `data_root` takes an explicit data directory first, then `GOMUSIC_DATA`, then `~/.gomusic`. Preserve the whole room directory across upgrades, including `music/`, `gomusic.db` and the private `.session-key`. Use a fresh, separate directory for development.
 
+Startup adds a nullable catalog_duration column to tracks. Artwork lookups save the warning in the same transaction as the lookup outcome. Changes to title, artist or local duration clear stale comparisons.
+
 Startup and completed downloads scan the music directory. A complete scan updates tracks and the SQLite `track_files` table in one transaction. Paths take precedence. An unchanged file moved to a new path keeps its ID when the device, file ID, size and modification time match exactly one old and one new entry. Uploads and tag saves also record file identity. Existing rooms need a scan before moves can be matched. Copies across volumes, ambiguous matches and filesystems without stable IDs can produce a new ID.
 
 Scans still enumerate the whole tree. If the relative path and the stored file identity match, GoMusic skips audio and tag inspection. It always inspects files without a usable file ID. Changed, readable MP3s refresh duration and update the title and artist for ordinary imports (`metadata_source='filename'`). Manual corrections and resolver matches retain their names. The existing metadata trigger schedules cover rematching when names change.

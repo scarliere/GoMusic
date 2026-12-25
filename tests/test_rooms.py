@@ -85,7 +85,9 @@ def test_room_gate_and_rotation(tmp_path):
     assert guest.post("/join", data={"pin":"9999"}).status_code == 401
     assert guest.post("/join", data={"pin":"023456"}).status_code == 303
     assert guest.get("/api/display/qr").status_code == 403
-    assert b'id="open-display"' not in guest.get("/").data
+    html = guest.get("/").data
+    assert b'id="open-display" type="button" aria-haspopup="dialog" hidden' in html
+    assert b'id="display-qr"' not in html
     assert guest.get("/api/queue").status_code == 200
     assert guest.get(path).status_code == 403
     live = sockets.test_client(app, flask_test_client=guest)
@@ -111,7 +113,9 @@ def test_room_gate_and_rotation(tmp_path):
         assert host.get(path+"/qr/0").status_code == 404
     assert save(pin="").json["protected"] is False
     assert guest.get("/api/display/qr").status_code == 403
-    assert b'id="open-display"' not in guest.get("/").data
+    html = guest.get("/").data
+    assert b'id="open-display" type="button" aria-haspopup="dialog" hidden' in html
+    assert b'id="display-qr"' not in html
     assert guest.get("/api/queue").status_code == 200
 
 

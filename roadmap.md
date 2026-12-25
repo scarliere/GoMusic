@@ -1,6 +1,6 @@
 # GoMusic roadmap
 
-**Stable** 0.18.0 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-26
+**Stable** 0.19.0 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-26
 
 Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
 
@@ -124,7 +124,7 @@ The December 2026 graph showed 127 links for [create_app](gomusic/app.py), inclu
 
 ## Fullscreen Now Playing display
 
-Designed for a host connected to a TV or shared monitor, including the Mac mini. The host opens the shared player display with Fullscreen. The QR uses the first available LAN invitation.
+Designed for a host connected to a TV or shared monitor, including the Mac mini. The host and the browser manually assigned playback by Admin can open Fullscreen. Only the host displays the invitation. The QR uses the first available LAN invitation.
 
 - [x] Show large cover art, song title, artist and playback progress.
 - [x] Show upcoming songs and whether Auto DJ is enabled.
@@ -206,6 +206,34 @@ Implemented and tested locally. Online matching and live device verification rem
 - [x] Show progress and separate pending, covered, missing and delayed counts in host Admin.
 
 ## Work log
+
+- **2026-12-26** - Confirmed by source inspection that portable lyric timing edits use the room database and depend on matching lyrics. No live library checked.
+
+- **2026-12-26** - Home song rows show resolved albums between artist and duration. Passed 13 Node simulations on Windows including missing and blank album cases, plus diff checks. Live browser and other platforms unverified.
+
+- **2026-12-26** - Prepared 0.19.0 stable with album matching, duration warnings, Home metadata and assigned fullscreen. Passed 213 Python tests, 15 subtests, 13 Node simulations, isolated Windows Setup checks, signed 0.18.0 portable upgrade with simulated download, database migration and forced rollback. Hosted checks and publication pending. Physical playback, Bluetooth and multi-device checks remain open.
+
+- **2026-12-26** - Clarified eight seconds as the normal match threshold. Restored verified album and cover fallbacks after normal lookups with the mismatch pill retained. Windows passed 213 Python tests, 15 subtests and 13 Node simulations. Live room, macOS and Linux untested.
+
+- **2026-12-26** - Restored strict eight-second song matching, superseding title-track and cross-provider exceptions. Retained warning pills and continued provider lookup. Windows passed 212 Python tests, 15 subtests and 13 Node simulations including boundary cases. No live room, macOS or Linux verification.
+
+- **2026-12-26** - Added persistent library duration warning pills, continued artwork lookup and fallback on matching Deezer and iTunes album and length results. Verified persistence, reset, conflicting results and cover resolution with disposable rooms. Windows passed 212 Python tests, 15 subtests and 13 Node simulations. Real browser, installed library, macOS and Linux unverified.
+
+- **2026-12-26** - Added guarded Deezer title-track duration fallback. Live metadata selected Love Drunk album 392227 at 216.12s. Windows passed 208 Python tests, 15 subtests and 13 Node simulations. No audio or cover download, deployment, macOS or Linux test.
+
+- **2026-12-26** - Verified Deezer co-lead credits and same-recording single selection with live Hate This Song metadata. Windows passed 203 Python tests, 15 subtests and 13 Node simulations. No image download, installed room change, macOS or Linux run.
+
+- **2026-12-26** - Checked recent ambiguity logs and Apple Music examples. Expanded edition ranking, retained distinct recording labels and fixed standard title selection within a MusicBrainz release group. Windows passed 200 Python tests, 15 subtests and 13 Node simulations. Catalog responses simulated. Live resolution, macOS and Linux unverified. No deployment.
+
+- **2026-12-26** - Added Special Edition recognition to standard album selection. Passed 71 album and artwork tests on Windows including simulated Deezer and iTunes Homesick results in opposite orders. Live catalog, installed room and other platforms unverified.
+
+- **2026-12-26** - Enabled Fullscreen on the browser manually assigned playback, closing on handoff or disconnect. Host QR access unchanged. Windows passed 176 Python tests, 15 subtests and 13 Node simulations. Physical fullscreen, multi-device handoff, macOS and Linux remain unverified.
+
+- **2026-12-26** - Matched comma-separated credits to explicit matching featured artists and named failed providers in new Admin lookup summaries. Verified the December (Again) case and single and multiple provider failures with fixtures. Windows passed 175 Python tests, 15 subtests and 13 Node scripts. Live providers, browser, macOS and Linux unverified. No deployment.
+
+- **2026-12-26** - Traced a failed artwork lookup using a read-only log and matcher inspection. Comma-separated credits can reject a matching featured artist. MusicBrainz returned 503 and both retries were scheduled one hour later. Matching fix and retry outcome unverified.
+
+- **2026-12-26** - Created an encrypted signing key recovery backup outside the repository. Verified restoration by signing a random challenge and checking it with the release public key. Independent off-device storage of the backup and password remains pending.
 
 - **2026-12-26** - Built stable 0.18.0 with a pinned Ed25519 public key. Passed 173 Python tests, 15 subtests, 13 Node simulations, Windows Setup reinstall/removal and data retention. Verified signed ZIP upgrade and forced startup rollback in isolated Windows rooms with mocked downloads and loopback startup. Published v0.18.0 as GitHub Latest, verified all five uploaded hashes and live stable portable detection with a simulated older version. Hosted Windows and Linux passed. macOS queued at publication. No physical USB interruption, real browser, playback or multi-device checks.
 

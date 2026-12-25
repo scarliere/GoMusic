@@ -617,6 +617,17 @@ def test_unique_local_song_match_needs_no_duration_or_api(room):
     assert cover(store, new)["key"] == "local"
 
 
+def test_lookup_summary_names_all_failed_providers(room):
+    store, music, art = room
+    add(store, "Song", album="")
+    error = requests.HTTPError("private URL", response=Mock(status_code=503))
+    with patch("gomusic.core.library.artwork.catalog_candidates", side_effect=[requests.Timeout(), error]), \
+            patch("gomusic.core.library.artwork.candidates", side_effect=error):
+        assert art.process()
+    entry, = art.history("song")
+    assert entry["result"] == "Lookup failed (Deezer Timeout, iTunes HTTP 503, MusicBrainz HTTP 503)"
+
+
 def test_lookup_log_explains_provider_failures_and_survives_restart(tmp_path):
     store = Store(tmp_path / "room.db")
     track = add(store, "Song", album="")
@@ -636,6 +647,7 @@ def test_lookup_log_explains_provider_failures_and_survives_restart(tmp_path):
     reopened = Artwork(Store(tmp_path / "room.db"), tmp_path, Mock())
     entry, = reopened.history("song")
     assert entry["track_id"] == track and entry["album_due"] and entry["cover_due"]
+    assert entry["result"] == "Lookup failed (MusicBrainz HTTP 503)"
     steps = entry["steps"]
     assert steps.index("Deezer") < steps.index("iTunes") < steps.index("MusicBrainz")
     for reason in ("title mismatch", "artist mismatch", "ambiguous album", "HTTP 503", "No album identified"):
@@ -683,6 +695,130 @@ def test_primary_credit_lookup_keeps_version_and_guest_guards(title, artist, nam
         assert len(catalog_candidates(track, "deezer")) == 1
         assert get.call_args.kwargs["params"]["q"] == "Artist Song"
     assert (track["title"], track["artist"]) == (title, artist)
+
+
+@pytest.mark.parametrize("second_code,kind,expected", [
+    ("same", "single", ["Hate This Song"]), ("other", "single", []), ("same", "album", []),
+])
+def test_deezer_co_leads_and_single(second_code, kind, expected):
+    track = dict(title="Hate This Song", artist="All Time Low, I Prevail", duration=175, album="")
+    items = [deezer_item(id=i, title=track["title"], artist={"name": "All Time Low"},
+                         duration=175, album={"id": i + 10, "title": name})
+             for i, name in enumerate(["TRUE POWER (EXPANDED)", "Hate This Song"])]
+    leads = [{"name": name, "role": "Main"} for name in ("All Time Low", "I Prevail")]
+    payloads = [{"data": items},
+                {"id": 0, "album": {"id": 10}, "contributors": leads, "isrc": second_code},
+                {"id": 1, "album": {"id": 11}, "contributors": leads, "isrc": "same"},
+                {"id": 11, "record_type": kind, "nb_tracks": 1}]
+    with patch("gomusic.core.library.artwork.catalog_requests.deezer.get") as get:
+        get.return_value.json.side_effect = payloads
+        assert [m[0] for m in catalog_candidates(track, "deezer")] == expected
+        assert get.call_count == (4 if second_code == "same" else 3)
+        leads[1]["name"] = "Different artist"
+        get.return_value.json.side_effect = payloads
+        assert catalog_candidates(track, "deezer") == []
+
+
+@pytest.mark.parametrize("duration,expected", [(208, True), (224, True), (224.01, False), (207.99, False), (229, False)])
+def test_title_track_keeps_strict_duration_limit(duration, expected):
+    track = dict(title="Love Drunk", artist="Boys Like Girls", duration=216, album="")
+    hit = deezer_item(id=42, title=track["title"], artist={"name": track["artist"]},
+                      duration=duration, album={"id": 7, "title": track["title"]})
+    with patch("gomusic.core.library.artwork.catalog_requests.deezer.get") as get:
+        get.return_value.json.return_value = {"data": [hit]}
+        assert bool(catalog_candidates(track, "deezer")) == expected
+        assert get.call_count == 1
+
+
+@pytest.mark.parametrize("mode", ["agreement", "conflict", "closer", "title", "unverified"])
+def test_duration_pill_persists_and_does_not_block_cover(room, mode):
+    store, music, art = room
+    track_id = add(store, "Song", album="")
+    title_track = mode in ("title", "unverified")
+    album = "Song" if title_track else "Album"
+    song = deezer_item(id=1, duration=192, album={"id": 7, "title": album, "cover_big": "fixture"})
+    other = dict(kind="song", trackName="Song", artistName="Artist", collectionId=8,
+                 collectionName="Other" if mode == "conflict" else album,
+                 trackTimeMillis=180000 if mode == "closer" else 192000, artworkUrl100="fixture")
+    if title_track:
+        song["duration"] = 190
+    with patch("gomusic.core.library.artwork.requests.get") as get, patch("time.sleep"), \
+            patch("gomusic.core.library.artwork.catalog_image", return_value=picture()):
+        replies = [{"data": [song]}, {"results": [] if title_track else [other]}]
+        if title_track:
+            replies.append(dict(id=7, record_type="album", title=album, artist={"name": "Artist"},
+                                tracks={"data": [{"id": 1 if mode == "title" else 2}]}))
+        get.return_value.json.side_effect = replies
+        assert art.process()
+    reopened = Store(store.path)
+    row, = reopened.tracks(limit=80)
+    assert row["catalog_duration"] == (None if mode == "closer" else song["duration"])
+    resolved = mode in ("agreement", "title", "closer")
+    assert row["album"] == (album if resolved else "")
+    assert bool(cover(reopened, track_id)["key"]) == resolved
+    with reopened.connect() as db:
+        db.execute("UPDATE tracks SET duration=192 WHERE id=?", (track_id,))
+    assert reopened.track(track_id)["catalog_duration"] is None
+
+
+def test_comma_credit_requires_explicit_matching_guest():
+    track = dict(title="December (Again)", artist="Neck Deep, Mark Hoppus", duration=180, album="")
+    response = Mock()
+    for name, artist, eligible in [
+        ("December (again) [feat. Mark Hoppus]", "Neck Deep", True),
+        ("December (Again)", "Neck Deep, Mark Hoppus", True),
+        ("December (Again)", "Neck Deep", False),
+        ("December (Again) [feat. Other]", "Neck Deep", False),
+        ("December (Again) [feat. Mark Hoppus]", "Another Band", False),
+        ("December (Again) (Live) [feat. Mark Hoppus]", "Neck Deep", False),
+    ]:
+        response.json.return_value = {"data": [deezer_item(title=name, artist={"name": artist})]}
+        with patch("requests.get", return_value=response), patch("time.sleep"):
+            assert bool(catalog_candidates(track, "deezer")) == eligible
+
+
+@pytest.mark.parametrize("provider", ["deezer", "itunes"])
+def test_homesick_prefers_standard_over_special_edition(provider):
+    title, artist = "If It Means A Lot To You", "A Day To Remember"
+    track = dict(title=title, artist=artist, duration=180, album="")
+    response = Mock()
+    special = "Homesick (Special Edition)"
+    with patch("requests.get", return_value=response), patch("time.sleep"):
+        for albums, expected in [([special, "Homesick"], ["Homesick"]),
+                                 ([special], [special]), ([special, "Other"], [])]:
+            if provider == "deezer":
+                response.json.return_value = {"data": [
+                    deezer_item(title=title, artist={"name": artist}, album={"id": i, "title": album})
+                    for i, album in enumerate(albums, 1)]}
+            else:
+                response.json.return_value = {"results": [
+                    dict(kind="song", trackName=title, artistName=artist, trackTimeMillis=180000,
+                         collectionName=album, collectionId=i)
+                    for i, album in enumerate(reversed(albums), 1)]}
+            assert [m[0] for m in catalog_candidates(track, provider)] == expected
+
+
+@pytest.mark.parametrize("suffix", [
+    "(Super Deluxe Edition)", "[Expanded Edition]", "- Platinum Edition",
+    "(10th Anniversary Edition)", "(25th Anniversary Deluxe Edition)",
+    "(Collector's Edition)", "[Japan Bonus Track Version]", "(Tour Edition)",
+    "(Limited Edition)", "(International Version)", "Deluxe", "(Deluxe) [Bonus Tracks]",
+])
+def test_alternate_edition_only_ranked_against_matching_standard(suffix):
+    from gomusic.core.library.artwork import standard_key
+    album = "Album " + suffix
+    assert standard_key(album, "Artist") == album_key("Album", "Artist")
+    assert standard_key(album, "Artist") != album_key("Album", "Other")
+    assert album_key(album, "Artist") != album_key("Album", "Artist")
+
+
+@pytest.mark.parametrize("suffix", [
+    "(Live)", "(Remastered 2020)", "(Acoustic)", "(Remixes)", "(Re-Recorded)",
+    "(Instrumental)", "(Deluxe Edition Live)", "(Tour)", "Part 2", "(Single)",
+])
+def test_distinct_release_is_not_an_edition(suffix):
+    from gomusic.core.library.artwork import standard_key
+    assert standard_key("Album " + suffix, "Artist") is None
 
 
 def test_itunes_prefers_standard_without_guessing_an_edition():

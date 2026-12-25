@@ -25,3 +25,8 @@
   #song-actions button,#selection-options button{padding:10px;font-size:13px}
   #selection-options:not([hidden])~#tracks{padding-bottom:145px}
 }
+
+.track .duration-warning {
+  display:block;width:fit-content;max-width:100%;margin-top:4px;padding:2px 8px;
+  border-radius:12px;background:#493619;color:#ffe2a1;font-size:12px;white-space:normal;
+}

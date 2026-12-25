@@ -2,6 +2,12 @@
 
 This is the narrative record of how GoMusic evolves. The changelog answers *what shipped*; this journal records *why it changed, how compatibility was protected, and what operators should observe after upgrading*.
 
+## 0.19.0 - 2026-12-26
+
+Portable Windows hosts on 0.18.0 with Data beside Runtime can use Admin > GoMusic updates. Check Stable, choose Install and confirm the restart. Keep the drive connected with space for a full backup. For manual upgrades stop the host or service and back up the entire room including hidden files. Extract portable builds into a fresh folder and copy the stopped Data folder beside Runtime. Setup users can rerun Setup. On macOS and Linux use the current install method, restart the service and retain the data path.
+
+Startup adds a nullable catalog_duration column automatically and queues unresolved albums and missing artwork. Timing warnings do not modify audio or lyric offsets. Verify Admin access, the Home library, saved lyrics and playback. Test Fullscreen on a manually assigned browser and check that handoff closes it. For rollback stop the new host and restore the previous application with its matching room backup.
+
 ## 0.18.0 - 2026-12-26
 
 Earlier portable builds cannot authenticate an update. Stop GoMusic and back up the entire room including hidden files. Extract 0.18.0 into a fresh folder and copy the stopped Data folder beside Runtime. Never merge libraries. Setup users can rerun Setup. On macOS and Linux stop the service and upgrade using the existing installation method. Restart on the original data path. No database migration is needed.

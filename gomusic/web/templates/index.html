@@ -19,14 +19,14 @@
     #resume-audio{margin:0 0 14px}
   </style>
   <link rel="stylesheet" href="{{ url_for('static',filename='history.css',v='stats1') }}">
-<link rel="stylesheet" href="/static/host_audio.css">{% if show_admin %}<link rel="stylesheet" href="/static/display.css?v=1">{% endif %}  <link rel="stylesheet" href="/static/selection.css">
+<link rel="stylesheet" href="/static/host_audio.css"><link rel="stylesheet" href="/static/display.css?v=1">  <link rel="stylesheet" href="/static/selection.css?v=duration1">
 </head>
 <body class="player-shell" data-version="{{ version }}">
   {% from '_sidebar.html' import sidebar %}{{ sidebar('home', true, show_admin, true) }}
-  {% if show_admin %}{% include '_display.html' %}{% endif %}
+  {% include '_display.html' %}
   <main id="player-view">
     <header><div><p class="eyebrow"><span data-room-name>{{ room_name }}</span> · SHARED ON YOUR LAN</p><h1>Music, together.</h1><p>Everyone can discover a track and add it to the room.</p></div>
-      <div>{% if show_admin %}<button id="open-display" type="button" aria-haspopup="dialog">Fullscreen</button>{% endif %}<a class="primary tool-link" href="/add" data-tool-path="/add">＋ Add songs</a></div></header>
+      <div><button id="open-display" type="button" aria-haspopup="dialog"{% if not show_admin %} hidden{% endif %}>Fullscreen</button><a class="primary tool-link" href="/add" data-tool-path="/add">＋ Add songs</a></div></header>
     <div class="ownership" id="ownership" role="status" aria-live="polite"><span class="ownership-dot"></span><strong id="ownership-message">Joining the playback line…</strong><span id="bluetooth-message"></span><button class="host-takeover" id="reconnect-speaker" type="button" hidden>Reconnect speaker</button></div>
     <button id="resume-audio" class="host-takeover" hidden>Resume audio on this device</button>
     <section class="now"><track-art class="cover" id="cover" large></track-art><div class="now-copy"><small>NOW PLAYING</small><h2 id="now-title">Pick the first track</h2><p id="now-artist">The room is ready</p><div data-lyric hidden></div></div>
@@ -87,13 +87,13 @@
   <script src="{{ url_for('static',filename='navigation.js',v='15.2') }}"></script>
   <script src="{{ url_for('static', filename='history.js',v='stats1') }}"></script>
   <script src="/static/player-state.js?v=ownership2"></script>
-  <script src="/static/library.js?v=select1"></script>
+  <script src="/static/library.js?v=album1"></script>
   <script src="/static/queue.js?v=display1"></script>
   <script src="/static/auto-dj.js?v=display1"></script>
   <script src="/static/devices.js?v=display1"></script>
   <script src="/static/lyrics.js?v=6"></script>
   <script src="/static/selection.js"></script>
   <script src="/static/app.js?v=prayer1"></script>
-  {% if show_admin %}<script src="/static/display.js?v=1"></script>{% endif %}
+  <script src="/static/display.js?v=2"></script>
 {% if audio_setup %}<script src="/static/host_audio.js"></script>{% endif %}
 </body></html>
