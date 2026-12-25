@@ -1,6 +1,6 @@
 # GoMusic roadmap
 
-**Stable** 0.19.0 · **Next priority** [Automatic lyric selection](#automatic-lyric-selection) · **Last updated** 2026-12-26
+**Stable** 0.19.0 · **Next priority** [Artwork and lyrics](#next-session) · **Last updated** 2026-12-26
 
 Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
 
@@ -10,7 +10,7 @@ Agents must read this file before every task and update it before finishing, fol
 
 | Order | Focus | Outcome |
 | --- | --- | --- |
-| Next session | [Automatic lyric selection](#automatic-lyric-selection) | Reduce manual searches while preserving reviewed lyrics and offsets. |
+| Next session | [Artwork and lyrics](#next-session) | Carry forward the recording version fix and improve automatic lyric selection. |
 | 1. Immediate | [Database reliability](#database-reliability) | Close SQLite handles predictably and protect shared edits. |
 | 2. High | [Live verification](#outstanding-live-verification) and host support | Confirm playback recovery, artwork and UI behavior on real devices. |
 | 3. High | [Backend structure](#backend-structure) | Keep route and storage boundaries stable during native checks. |
@@ -20,6 +20,12 @@ Agents must read this file before every task and update it before finishing, fol
 | Ongoing | [Documentation and graph maintenance](#documentation-and-graph-maintenance) | Keep code, guides and dependency maps aligned. |
 
 This order guides scheduling. Continue cross-platform checks and documentation with every change. The backend and performance work can proceed while live test hardware is unavailable.
+
+## Next session
+
+- [x] Fix artwork matching for featured credits before version labels. Remembering Sunday (ATL's Version) resolves to The Forever Sessions, Vol. 1 on Deezer and iTunes. The original recording has almost the same duration and must remain separate. Tested locally, unreleased.
+- [ ] Implement [automatic lyric selection](#automatic-lyric-selection) below. Reuse the recording version and guest checks. Add a Remembering Sunday regression test for lyrics that rejects the original even when timing matches. Preserve saved choices, local LRC files and offsets.
+- [ ] Verify both changes together and include them in the next planned release. Keep publication separate until requested.
 
 ## Automatic lyric selection
 
@@ -225,6 +231,10 @@ Implemented and tested locally. Online matching and live device verification rem
 - **2026-12-26** - Home song rows show resolved albums between artist and duration. Passed 13 Node simulations on Windows including missing and blank album cases, plus diff checks. Live browser and other platforms unverified.
 
 - **2026-12-26** - Clarified SemVer release selection and beta ordering. Verified the v0.19.0 tag and both version declarations. Documentation only, no new release or runtime tests.
+
+- **2026-12-26** - Linked the tested artwork fix and pending lyric selection work in the next-session checklist. Verified roadmap links and diff. No new runtime changes or publication.
+
+- **2026-12-26** - Fixed artwork matching for featured guests before recording version labels. Live Deezer and iTunes metadata each selected the rerecording and rejected the original. Windows passed 222 Python tests, 15 subtests and 13 Node simulations. No cover download, room change, macOS or Linux run. Automatic lyric selection remains next.
 
 - **2026-12-26** - Saved the next-session lyric selection plan and SemVer guidance. Checked both worktrees and documentation diff. Implementation and runtime verification pending.
 

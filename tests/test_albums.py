@@ -761,6 +761,27 @@ def test_duration_pill_persists_and_does_not_block_cover(room, mode):
     assert reopened.track(track_id)["catalog_duration"] is None
 
 
+@pytest.mark.parametrize("candidate,eligible", [
+    ("Remembering Sunday (ATL's Version)", True),
+    ("Remembering Sunday (feat. Lindsey Stirling & Lisa Gaskarth) [Rerecorded]", True),
+    ("Remembering Sunday (feat. Lindsey Stirling & Lisa Gaskarth) [Re-recorded]", True),
+    ("Remembering Sunday", False),
+    ("Remembering Sunday (feat. Juliet Simms)", False),
+    ("Remembering Sunday [Rerecorded]", False),
+    ("Remembering Sunday (feat. Other) [Rerecorded]", False),
+    ("Remembering Sunday (feat. Lindsey Stirling & Lisa Gaskarth) (Other's Version)", False),
+    ("Remembering Sunday (Live)", False),
+])
+def test_feature_credit_before_recording_version(candidate, eligible):
+    from gomusic.core.library.artwork import search_terms, song_mismatch
+    track = dict(title="Remembering Sunday feat. Lindsey Stirling & Lisa Gaskarth (ATL\u2019s Version)",
+                 artist="All Time Low", duration=256.8)
+    assert search_terms(track, False) == ("Remembering Sunday (ATL\u2019s Version)", "All Time Low")
+    assert (song_mismatch(track, candidate, track["artist"]) is None) == eligible
+    original = dict(track, title="Remembering Sunday")
+    assert song_mismatch(original, track["title"], track["artist"]) == "recording version mismatch"
+
+
 def test_comma_credit_requires_explicit_matching_guest():
     track = dict(title="December (Again)", artist="Neck Deep, Mark Hoppus", duration=180, album="")
     response = Mock()

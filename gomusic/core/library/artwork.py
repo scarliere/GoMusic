@@ -50,6 +50,9 @@ def failure(exc):
 
 FEATURE = re.compile(r"(?i)\s+(?:[\[(]\s*)?(?:ft|feat|featuring)\.?\s+([^()\[\]]+?)[)\]]?\s*$")
 ALBUM_VERSION = re.compile(r"(?i)\s+(?:[\[(]album version[)\]]|[-\u2013\u2014]\s*album version)\s*$")
+RECORDING_VERSION = re.compile(
+    r"(?i)\s+[\[(](?:(?P<owner>[^()\[\]]+)['\u2019]s version|re[- ]?recorded)[)\]]\s*$"
+)
 # These suffixes rank eligible catalog albums only. Never strip them from library tags.
 EDITION = re.compile(
     r"""(?ix)
@@ -70,19 +73,35 @@ EDITION = re.compile(
 
 def recording(title, artist):
     title = ALBUM_VERSION.sub("", title)
+    version = RECORDING_VERSION.search(title)
+    if version:
+        title = title[:version.start()]
     guest = FEATURE.search(title) or FEATURE.search(artist)
-    return FEATURE.sub("", title), FEATURE.sub("", artist), normalized(guest[1]) if guest else ""
+    return FEATURE.sub("", title), FEATURE.sub("", artist), normalized(guest[1]) if guest else "", version
 
 
 def search_terms(track, by_album):
     if by_album:
         return track["album"], track.get("album_artist") or FEATURE.sub("", track["artist"])
-    return recording(track["title"], track["artist"])[:2]
+    title, artist, _, version = recording(track["title"], track["artist"])
+    return title + (version[0] if version else ""), artist
 
 
 def song_mismatch(track, name, credit):
-    title, artist, guest = recording(track["title"], track["artist"])
-    other_title, other_artist, other_guest = recording(name, credit)
+    title, artist, guest, version = recording(track["title"], track["artist"])
+    other_title, other_artist, other_guest, other_version = recording(name, credit)
+    if bool(version) != bool(other_version):
+        return "recording version mismatch"
+    if version and other_version:
+        owner = normalized(version["owner"] or "")
+        other_owner = normalized(other_version["owner"] or "")
+        if owner != other_owner:
+            # A generic rerecording label needs corroborating credits and an artist-specific version.
+            primary = normalized(artist)
+            initials = "".join(word[0] for word in primary.split())
+            if (owner and other_owner or not guest or guest != other_guest
+                    or (owner or other_owner) not in (primary, initials)):
+                return "recording version mismatch"
     # A comma alone can be part of a band name. Require an explicit matching guest.
     if other_guest and not guest and "," in artist:
         primary, secondary = artist.rsplit(",", 1)
