@@ -1,6 +1,6 @@
 # GoMusic roadmap
 
-**Stable** 0.19.0 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-26
+**Stable** 0.19.0 · **Next priority** [Automatic lyric selection](#automatic-lyric-selection) · **Last updated** 2026-12-26
 
 Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
 
@@ -10,6 +10,7 @@ Agents must read this file before every task and update it before finishing, fol
 
 | Order | Focus | Outcome |
 | --- | --- | --- |
+| Next session | [Automatic lyric selection](#automatic-lyric-selection) | Reduce manual searches while preserving reviewed lyrics and offsets. |
 | 1. Immediate | [Database reliability](#database-reliability) | Close SQLite handles predictably and protect shared edits. |
 | 2. High | [Live verification](#outstanding-live-verification) and host support | Confirm playback recovery, artwork and UI behavior on real devices. |
 | 3. High | [Backend structure](#backend-structure) | Keep route and storage boundaries stable during native checks. |
@@ -19,6 +20,18 @@ Agents must read this file before every task and update it before finishing, fol
 | Ongoing | [Documentation and graph maintenance](#documentation-and-graph-maintenance) | Keep code, guides and dependency maps aligned. |
 
 This order guides scheduling. Continue cross-platform checks and documentation with every change. The backend and performance work can proceed while live test hardware is unavailable.
+
+## Automatic lyric selection
+
+Next session, start with LRCLIB fallback search and candidate ranking, then persistent backfill and Admin diagnostics. Extend LyricsWorker in gomusic/core/downloads/lyrics.py. Review gomusic/lyrics_routes.py, the LRC parser, lyric_edits and artwork matching helpers first. Stable 0.19.0 has none of these new changes. The investigation found that some manual choices already passed the current two-second and exact metadata checks. Historical lookup failures were not recorded.
+
+- [ ] Protect local LRC files, manual replacements, verified lyrics, timing offsets and Needs correction decisions. Recheck edits, file identity and current metadata before writing. Respect the Admin online setting and cancellation.
+- [ ] Try exact title and artist with resolved album and duration, then without album. Fall back to the editor's broader search. Normalize punctuation, Unicode, featured credits, collaborations and editions. Reject conflicting artists, alternate recordings, instrumentals and invalid or unusable synced lines.
+- [ ] Rank title, artist, duration, album and timestamp quality with provisional weights 35/30/20/10/5. Start with 90+ auto, 80-89 auto with a review pill, 65-79 suggest in the editor, lower reject. Calibrate using fixtures. Leave ambiguous ties for review. Missing album data alone should not block a strong match.
+- [ ] Keep two seconds as high confidence. Require strong metadata through five seconds, stronger confirmation and a warning through eight, and manual review beyond eight. Validate timestamp order and coverage. Never change audio or timing to fit a result.
+- [ ] Persist a deduplicated queue for missing lyrics on upgrade, uploads, imports and downloads. Resume after restart. Retry after metadata correction or album discovery. Prioritize current playback, queued songs and manual requests. Share request spacing and cooldowns. Honor Retry-After on 429, retry 503 after one hour, network errors after 30 minutes and misses after seven days.
+- [ ] Add Admin counts, retry missing, review uncertain matches and searchable sanitized logs with provider, attempts, rejection reasons, timing difference, confidence and next retry. Keep manual selection available.
+- [ ] Test with disposable rooms and synthetic fixtures, including stale results, concurrent edits, retries, restarts and review UI. Update affected guides. Track native checks separately. This is implementation intent only. No release or production deployment requested.
 
 ## Database reliability
 
@@ -210,6 +223,12 @@ Implemented and tested locally. Online matching and live device verification rem
 - **2026-12-26** - Confirmed by source inspection that portable lyric timing edits use the room database and depend on matching lyrics. No live library checked.
 
 - **2026-12-26** - Home song rows show resolved albums between artist and duration. Passed 13 Node simulations on Windows including missing and blank album cases, plus diff checks. Live browser and other platforms unverified.
+
+- **2026-12-26** - Clarified SemVer release selection and beta ordering. Verified the v0.19.0 tag and both version declarations. Documentation only, no new release or runtime tests.
+
+- **2026-12-26** - Saved the next-session lyric selection plan and SemVer guidance. Checked both worktrees and documentation diff. Implementation and runtime verification pending.
+
+- **2026-12-26** - Reviewed automatic and manual lyric selection paths and read-only aggregate selection metadata. Proposed ranked search fallback, safe retries and diagnostics. Historical failure causes unavailable. No matcher changes, live provider calls or runtime tests.
 
 - **2026-12-26** - Prepared 0.19.0 stable with album matching, duration warnings, Home metadata and assigned fullscreen. Passed 213 Python tests, 15 subtests, 13 Node simulations, isolated Windows Setup checks, signed 0.18.0 portable upgrade with simulated download, database migration and forced rollback. Published v0.19.0 as GitHub Latest. Verified all five hashes and live Stable discovery from the 0.18.0 portable runtime. Hosted Windows and Linux passed. macOS queued at publication. Physical playback, Bluetooth and multi-device checks remain open.
 

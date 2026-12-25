@@ -1,16 +1,18 @@
 # GoMusic versioning policy
 
-GoMusic uses `X.Y.Z` semantic versions.
+GoMusic follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) using `MAJOR.MINOR.PATCH`. The public compatibility contract covers documented HTTP and Socket.IO interfaces, CLI options, installation and upgrade workflows, and access to existing room data.
 
-- `X` — incompatible changes. Increment when an upgrade may break an existing installation, database, API client, deployment workflow, or expected user behavior. Every major release must include explicit migration and rollback instructions.
-- `Y` — substantial backward-compatible features. Increment for new workflows, meaningful UI or API capabilities, new persistence structures with automatic migrations, or major internal improvements that preserve existing compatibility.
-- `Z` — backward-compatible fixes to current features. Increment for bugs, security corrections, packaging repairs, and small refinements that do not introduce a substantial new capability.
+Choose the highest applicable change since the last stable release. Reset every lower component to zero. Examples below start from `0.19.0`.
 
-Examples:
+| Change | Next version | Example |
+| --- | --- | --- |
+| Patch | `0.19.1` | Backward-compatible bug fix, security correction or packaging repair |
+| Minor | `0.20.0` | Backward-compatible feature or public API deprecation |
+| Major | `1.0.0` | Establish the stable public API, including any planned incompatible changes |
 
-- `0.2.0` → `0.2.1`: fix a stalled slave progress bar.
-- `0.2.1` → `0.3.0`: add playlists while preserving existing libraries and APIs.
-- `0.3.0` → `1.0.0`: replace the database or API in a way requiring manual migration.
+During initial development GoMusic keeps the same compatibility commitments for patch and minor releases. Review any breaking change before declaring 1.0.0. After 1.0.0, incompatible public API changes require a major bump. Document migration and rollback for every major release.
+
+Use `0.20.0-beta.1`, `0.20.0-beta.2`, then `0.20.0` for successive previews and the final release. Prefix Git tags with `v` only. Never replace a published version or move its tag. Release corrections under a new version.
 
 ## Release discipline
 
@@ -18,13 +20,11 @@ Every release must:
 
 1. Keep `pyproject.toml` and `gomusic.__version__` identical.
 2. Add a dated `release/CHANGELOG.md` entry.
-3. Add a narrative entry to `release/UPGRADE-JOURNAL.md` for any `X` or `Y` release.
+3. Add a narrative entry to `release/UPGRADE-JOURNAL.md` for any major or minor release.
 4. State compatibility, data migration, service restart, verification, and rollback impact.
 5. Name install and update archives with the exact version.
 6. Publish a SHA-256 checksum.
 7. Pass the complete automated test suite before packaging.
-
-During the pre-1.0 period, `0.Y.0` releases can still evolve quickly, but compatibility follows the definitions above rather than Semantic Versioning’s looser interpretation of zero-major releases.
 
 ## Signed application updates
 
