@@ -211,7 +211,7 @@ Implemented and tested locally. Online matching and live device verification rem
 
 - **2026-12-26** - Home song rows show resolved albums between artist and duration. Passed 13 Node simulations on Windows including missing and blank album cases, plus diff checks. Live browser and other platforms unverified.
 
-- **2026-12-26** - Prepared 0.19.0 stable with album matching, duration warnings, Home metadata and assigned fullscreen. Passed 213 Python tests, 15 subtests, 13 Node simulations, isolated Windows Setup checks, signed 0.18.0 portable upgrade with simulated download, database migration and forced rollback. Hosted checks and publication pending. Physical playback, Bluetooth and multi-device checks remain open.
+- **2026-12-26** - Prepared 0.19.0 stable with album matching, duration warnings, Home metadata and assigned fullscreen. Passed 213 Python tests, 15 subtests, 13 Node simulations, isolated Windows Setup checks, signed 0.18.0 portable upgrade with simulated download, database migration and forced rollback. Published v0.19.0 as GitHub Latest. Verified all five hashes and live Stable discovery from the 0.18.0 portable runtime. Hosted Windows and Linux passed. macOS queued at publication. Physical playback, Bluetooth and multi-device checks remain open.
 
 - **2026-12-26** - Clarified eight seconds as the normal match threshold. Restored verified album and cover fallbacks after normal lookups with the mismatch pill retained. Windows passed 213 Python tests, 15 subtests and 13 Node simulations. Live room, macOS and Linux untested.
 
