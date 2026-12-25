@@ -32,6 +32,7 @@ offline. Downloads, online artwork, metadata and prayer updates use internet.
 The browser, Windows and temporary tools can keep local caches and history.
 Keep this drive private. It includes your personal library once populated.
 
+Admin > GoMusic updates checks GitHub daily. This build requires manual upgrades.
 For an upgrade, extract into a separate folder, then copy the stopped Data
 folder into it. Keep the previous copy intact for rollback. Never merge two
 Data folders. Do not copy a running database. Launch only one copy at a time.

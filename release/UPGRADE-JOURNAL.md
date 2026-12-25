@@ -2,6 +2,12 @@
 
 This is the narrative record of how GoMusic evolves. The changelog answers *what shipped*; this journal records *why it changed, how compatibility was protected, and what operators should observe after upgrading*.
 
+## 0.16.0-beta.2 - 2026-12-25 (Windows prerelease)
+
+Beta.1 cannot discover updates. Extract the full new portable ZIP separately, copy the stopped Data directory including hidden files and launch the new copy locally. LOCAL users should copy their PC room as described in technical.md. Source hosts should stop their service, preserve the environment and room, rerun the platform installer and restart. The album migration is automatic and the first tag scan can take longer. Verify room login, queue, playlists, covers and lyric timing. Roll back with the previous program and untouched room together.
+
+The update checker defaults to stable releases. Installation stays disabled until a later manually installed build pins a signing key.
+
 ## 0.16.0-beta.1 - 2026-12-24
 
 The first public portable beta bundles the Windows runtime and media tools so a host can start a room without an installer. This is a separate foreground server. Stop any previous server or login service before switching. Do not run both against one room. No service is installed or restarted automatically.

@@ -136,6 +136,16 @@ Mac hosts with `blueutil` and `SwitchAudioSource` can additionally select a prev
 
 ### Keep the same library
 
+### Upgrade a running installation
+
+1. Finish downloads and playback. Stop the host, including any login service. Back up the entire room including hidden files. Preserve the old program and its environment.
+2. Portable Windows: extract the verified ZIP into a fresh writable directory. Copy the stopped room into the new GoMusic directory as `Data`, alongside `Runtime`. If beta.1 used LOCAL, copy from `%LOCALAPPDATA%\GoMusicPortable\Data`. Do not overwrite the old files or start an empty room first.
+3. Source installs: use a fresh checkout of the selected tag. Run `scripts/windows/install.ps1`, `sh scripts/linux/install.sh` or `scripts/macos/install.command`. For an existing Windows or Linux service using the same checkout, update the source first and use the service update command above. For macOS stop the login service before updating its checkout and restart it after installing.
+4. Start locally with a room copy. Verify Admin login, playlists, queue, albums and playback before opening LAN access. If startup or migration fails, stop the new host and restore the previous application and its untouched room together.
+
+Admin > GoMusic updates checks public GitHub release metadata at startup and every 24 hours, with a manual check and per-room Beta opt-in. GitHub sees the host network address. No room data is sent. Offline playback remains available. Reminders are browser-local. Beta.2 has no signing key and requires manual upgrades. The first build containing the trusted key also requires manual installation. Runtime or dependency upgrades always require a full installation.
+
+
 | Launch method | Default data directory |
 | --- | --- |
 | Installed `gomusic` command | `.gomusic` in the account's home directory |

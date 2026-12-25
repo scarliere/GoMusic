@@ -100,8 +100,59 @@ async function lyricsSettings(event){
   }finally{input.disabled=false}
 }
 addEventListener('room-admin',lyricsSettings);
+let releaseTimer;
+async function softwareUpdates(manual=false){
+  clearTimeout(releaseTimer);
+  const status=$('#release-status'),check=$('#release-check'),channel=$('#release-channel');
+  const install=$('#release-install'),notes=$('#release-notes'),later=$('#release-later');
+  check.disabled=channel.disabled=install.disabled=true;
+  later.hidden=notes.hidden=true;
+  if(manual)status.textContent='Checking GitHub...';
+  try{
+    const result=await api('/api/admin/updates',manual?{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({channel:channel.value})
+    }:{});
+    const release=result.release;
+    channel.value=result.channel;
+    const key='gomusic-remind-'+release.version;
+    const show=release.version && (manual || !(Number(localStorage.getItem(key))>Date.now()));
+    const message=result.error || (result.checking?'Checking GitHub...':
+      show?'Version '+release.version+' available.':release.version?'Reminder set.':'No newer release on this channel.');
+    status.textContent='Installed '+result.installed+' - '+message;
+    notes.hidden=later.hidden=!show;
+    notes.textContent=release.notes||'';
+    $('#release-link').href=show?release.url:result.releases;
+    $('#release-link').textContent=show?'View release notes and downloads':'GitHub releases';
+    $('#release-help').textContent=!result.signed?
+      'Manual upgrade required. This build has no trusted signing key. Stop GoMusic and back up the entire room before updating.':
+      result.enabled?'Updating interrupts playback and backs up the room.':'Use the manual upgrade guide if no compatible signed update is offered.';
+    install.disabled=!show || !result.enabled;
+    later.onclick=()=>{
+      localStorage.setItem(key,String(Date.now()+86400000));
+      softwareUpdates();
+    };
+    install.onclick=async()=>{
+      if(!confirm('Stop playback, back up the room and restart into GoMusic '+release.version+'?'))return;
+      install.disabled=true;
+      status.textContent='Downloading and verifying...';
+      try{
+        await api('/api/admin/updates/install',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({version:release.version,interrupt:true})});
+        status.textContent='Restarting... Check the installed version after the room returns.';
+        releaseTimer=setTimeout(()=>softwareUpdates(),5000);
+      }catch(error){status.textContent=error.message}
+    };
+    releaseTimer=setTimeout(()=>softwareUpdates(),result.checking?2000:60000);
+  }catch(error){
+    status.textContent=error.message;
+    releaseTimer=setTimeout(()=>softwareUpdates(),30000);
+  }finally{check.disabled=channel.disabled=false}
+}
+addEventListener('room-admin',()=>softwareUpdates());
+addEventListener('gomusic-hide',()=>clearTimeout(releaseTimer));
+$('#release-channel').onchange=$('#release-check').onclick=()=>softwareUpdates(true);
 $('#lyrics-settings').onsubmit=lyricsSettings;
-function showAdmin(authenticated){$('#login').hidden=authenticated;$('#controls').hidden=!authenticated;$('#logout').hidden=!authenticated;if(authenticated){window.dispatchEvent(new Event('room-admin'));load();refreshPlayers();refreshArtworkProgress();refreshDiagnostics()}else{stopDiagnostics();stopArtworkUpdates();clearLibraryReview();$('#duplicate-status').textContent='Scan to review possible duplicates.'}}
+function showAdmin(authenticated){$('#login').hidden=authenticated;$('#controls').hidden=!authenticated;$('#logout').hidden=!authenticated;if(authenticated){window.dispatchEvent(new Event('room-admin'));load();refreshPlayers();refreshArtworkProgress();refreshDiagnostics()}else{clearTimeout(releaseTimer);stopDiagnostics();stopArtworkUpdates();clearLibraryReview();$('#duplicate-status').textContent='Scan to review possible duplicates.'}}
 let sessionRequest=0,deviceRequest=0,playersRequest=0;
 async function sessionState(){
   const request=++sessionRequest,check=$('#session-check');

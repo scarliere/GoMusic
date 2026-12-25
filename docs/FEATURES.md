@@ -66,3 +66,7 @@ node tests/browser/auto_dj.js
 ```
 
 Use the [full test commands](../technical.md#test) for broader changes. Node scripts simulate browser behavior. Real audio output, browser permissions, Bluetooth, mobile gestures and handoffs across devices require separate live checks. Record which checks ran in the [roadmap](../roadmap.md).
+
+## Application release checks
+
+`updates.py`, `update_worker.py`, `admin.html` and `admin.js` implement Admin > GoMusic updates. Run `node tests/browser/updates.js` and `python -m pytest tests/test_updates.py` on Windows, macOS and Linux. These tests simulate GitHub responses, use an ephemeral signing key and exercise rollback with a disposable room. On each native host check stable and beta selection, offline playback, a dismissed reminder, disabled installation and browser reconnection after a manual upgrade on loopback port 5556.

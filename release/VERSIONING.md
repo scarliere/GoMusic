@@ -25,3 +25,7 @@ Every release must:
 7. Pass the complete automated test suite before packaging.
 
 During the pre-1.0 period, `0.Y.0` releases can still evolve quickly, but compatibility follows the definitions above rather than Semantic Versioning’s looser interpretation of zero-major releases.
+
+## Future signed application updates
+
+Beta.2 has no pinned key. Keep installation disabled until platform verification and a manual release carrying the reviewed Ed25519 public PEM in `gomusic/update_worker.py`. Keep private signing material outside the repository and build. The application-only format is `GoMusic-X.Y.Z-app1.zip` (include any beta suffix in the version), with only the clean distributable `gomusic/` tree, no credentials or room data. Attach `.zip.sha256` containing the lowercase SHA-256 hex digest, two spaces, ZIP basename and LF, plus `.zip.sig` containing the raw Ed25519 signature over those exact checksum bytes. Do not offer this format for runtime, dependency or launcher changes. Publish the full versioned archive for manual upgrades.

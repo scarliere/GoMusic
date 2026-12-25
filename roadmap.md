@@ -1,6 +1,6 @@
 # GoMusic roadmap
 
-**Stable** 0.15.2 / **Windows prerelease** 0.16.0-beta.1 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-25
+**Stable** 0.15.2 / **Windows prerelease** 0.16.0-beta.2 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-25
 
 Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
 
@@ -206,6 +206,12 @@ Implemented and tested locally. Online matching and live device verification rem
 - [x] Show progress and separate pending, covered, missing and delayed counts in host Admin.
 
 ## Work log
+
+- **2026-12-25** - Prepared the GitHub beta.2 prerelease with the Windows portable ZIP, SHA-256 file and beta.1 migration instructions. Rechecked the archive against the application source after credential stripping and verified its digest. Manual upgrades only. No deployment.
+
+- **2026-12-25** - Built beta.2 Windows portable ZIP locally and verified SHA-256. Added Admin release checks, stable/beta selection, reminders and reconnect refresh. Installer disabled until a trusted key ships. Windows passed 151 Python tests, 15 subtests, 13 Node scripts, packaged test-client smoke checks and beta.1 fixture copy/upgrade/restart with original DB unchanged. Signature and rollback tests simulated. Live GitHub checks, browser playback, signed upgrades, service recovery and native macOS/Linux remain open. No publication or deployment.
+
+- **2026-12-25** - Reviewed release policy and host upgrade guides. Recommended versioned releases, host notifications and stopped room backups with rollback. Advice only. No updater, release, deployment or live upgrade test.
 
 - **2026-12-25** - Included all pending album metadata and artwork work for main and aligned the shared stylesheet version across seven pages and its test. Windows passed 147 Python tests, 15 subtests and 12 Node scripts. Live browser and native Mac/Linux checks remain open. No production deployment.
 

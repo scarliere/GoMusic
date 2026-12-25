@@ -72,3 +72,9 @@ The SQLite schema and migrations live in [Store](../gomusic/core/storage/store.p
 The [Windows task](../scripts/windows/service.ps1) and [Linux systemd user service](../scripts/linux/service.sh) run the installed player with an explicit existing room. They default to loopback port 5556. The browser remains responsible for audio. The Mac continues to use its LaunchAgent.
 
 See [setup and tests](../README.md) and [Mac setup](macos.md). Follow [development isolation](../AGENTS.md) on Windows with a fresh environment, loopback, port 5556 and disposable data. Never point a test at a production room.
+
+## Application updates
+
+Each non-test host starts one background release checker. Only the channel selection is persisted as `updates.channel` in the room. Checking is independent of playback and yt-dlp updates. The beta.2 public key is empty, so every install request is refused. Development trees, unsupported layouts and releases without compatible assets require manual upgrades.
+
+The separate Python worker is intended for signed application-only changes in a dedicated portable runtime or virtual environment. It stages beside the installed package, retains the previous code and copies the entire stopped room to a private sibling backup before starting the candidate. A failed startup triggers restoration. Allow space for another full room and protect backups like the original. Never use this mechanism to change runtime dependencies. Verify service supervision, locked files, disk exhaustion, interrupted upgrades and recovery on each OS before enabling it.

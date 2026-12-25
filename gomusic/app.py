@@ -16,6 +16,8 @@ from flask import Flask, abort, jsonify, render_template, request
 from flask_socketio import SocketIO
 
 from gomusic.platforms import deno_path, javascript_runtime_available, ffmpeg_available
+from gomusic import __version__
+from gomusic.updates import register_updates
 from gomusic.admin_routes import register_admin_controls, register_admin_session, register_restart
 from gomusic.core.library.artwork import Artwork
 from gomusic.core.library.files import scan_library
@@ -209,6 +211,7 @@ def create_app(data_dir: Path | None = None, testing: bool = False, *,
         app, socketio, store, require_host_admin, started=started, artwork=artwork,
         playback_room=playback_room, bluetooth_manager=bluetooth_manager, broadcast_ownership=broadcast_ownership,
     )
+    register_updates(app, store, require_host_admin, root, port, restarting, access, download_manager)
     register_restart(app, socketio, require_host_admin, restarting, access, download_manager)
     register_lyrics(app, socketio, store, music_dir, request_is_host, lyric_worker)
     register_history(app, store, request_is_host)
@@ -218,7 +221,7 @@ def create_app(data_dir: Path | None = None, testing: bool = False, *,
 
     @app.get("/")
     def index():
-        return render_template("index.html", show_admin=request_is_host(), audio_setup=setup_token(),
+        return render_template("index.html", version=__version__, show_admin=request_is_host(), audio_setup=setup_token(),
                                admin_setup=admin_setup(), room_path=root, guest_urls=urls, local_port=port)
 
     @app.post("/api/devices")

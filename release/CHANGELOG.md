@@ -2,6 +2,12 @@
 
 All notable GoMusic changes are recorded here. Versions follow [GoMusic's `X.Y.Z` policy](VERSIONING.md).
 
+## [0.16.0-beta.2] - 2026-12-25 (Windows prerelease)
+
+- Show current and upcoming lyrics, including dots during breaks. Resolve album metadata and reuse artwork.
+- Check GitHub releases at startup, daily and on demand in host Admin. Stable is the default. Beta is optional. No trusted key is bundled, so installation stays manual.
+- Stop the service and back up the whole room first. Existing databases gain album fields automatically. Restart with a copy, verify playlists and covers, and retain beta.1 with its original data for rollback. See the upgrade journal.
+
 ## [0.16.0-beta.1] - 2026-12-24
 
 Windows 10/11 x64 portable prerelease. Includes Python 3.13.17, FFmpeg and FFprobe 9.1, Deno 2.9.9, Chromaprint 1.6.2 and the pinned Python packages. Extract before running. Requires a browser. Unsigned.

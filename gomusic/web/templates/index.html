@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="{{ url_for('static',filename='history.css',v='stats1') }}">
 <link rel="stylesheet" href="/static/host_audio.css">{% if show_admin %}<link rel="stylesheet" href="/static/display.css?v=1">{% endif %}  <link rel="stylesheet" href="/static/selection.css">
 </head>
-<body class="player-shell">
+<body class="player-shell" data-version="{{ version }}">
   {% from '_sidebar.html' import sidebar %}{{ sidebar('home', true, show_admin, true) }}
   {% if show_admin %}{% include '_display.html' %}{% endif %}
   <main id="player-view">
@@ -93,7 +93,7 @@
   <script src="/static/devices.js?v=display1"></script>
   <script src="/static/lyrics.js?v=5"></script>
   <script src="/static/selection.js"></script>
-  <script src="/static/app.js?v=setup2"></script>
+  <script src="/static/app.js?v=updates1"></script>
   {% if show_admin %}<script src="/static/display.js?v=1"></script>{% endif %}
 {% if audio_setup %}<script src="/static/host_audio.js"></script>{% endif %}
 </body></html>

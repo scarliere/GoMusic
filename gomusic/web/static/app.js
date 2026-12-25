@@ -183,7 +183,17 @@ socket.on('connect_error',error=>{
   if(error.message==='Connection rejected by server')location.replace('/join');
 });
 socket.on('disconnect',()=>{stopMaster();queueReady=false;queue=[];remotePlayback=null;$('#auto-dj').disabled=true;$('#ownership').classList.remove('master');$('#ownership-message').textContent='Disconnected — waiting to rejoin…'});
-socket.on('connect',()=>{if(registered)joinPlayback().then(loadQueue)});
+socket.on('connect',async()=>{
+  if(!registered)return;
+  try{
+    const response=await fetch('/api/version',{cache:'no-store',signal:AbortSignal.timeout(3000)});
+    if(response.ok && (await response.json()).version!==document.body.dataset.version){
+      location.reload();
+      return;
+    }
+  }catch{} // A failed version check must not block rejoining.
+  if(socket.connected)joinPlayback().then(loadQueue);
+});
 register().then(async()=>{await joinPlayback();const added=Number(new URLSearchParams(location.search).get('added'));
   await Promise.all([Number.isSafeInteger(added)&&added>0?revealTrack(added):loadTracks(),loadQueue(),api('/api/prayer-status').then(applyPrayerStatus),api('/api/host-capabilities').then(capabilities=>{let link=$('#admin-link');if(link)link.hidden=!capabilities.is_host})])}).catch(error=>{$('#device-name').textContent='Connection failed';$('#device-ip').textContent=error.message;if(!registered){
     $('#tracks').innerHTML='<p>Could not join the room. <button type="button">Retry</button></p>';
