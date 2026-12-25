@@ -103,4 +103,5 @@ track-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
 }
 
 [data-lyric]{color:var(--green);margin-top:.6em;font-size:1.1em;font-weight:600;overflow-wrap:anywhere}
+[data-lyric] span{display:block;color:var(--muted);font-weight:400}
 #display [data-lyric]{font-size:clamp(18px,2.3vw,68px);line-height:1.25}

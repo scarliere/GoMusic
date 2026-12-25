@@ -1,6 +1,6 @@
 # GoMusic roadmap
 
-**Stable** 0.15.2 / **Windows prerelease** 0.16.0-beta.1 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-24
+**Stable** 0.15.2 / **Windows prerelease** 0.16.0-beta.1 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-25
 
 Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
 
@@ -206,6 +206,12 @@ Implemented and tested locally. Online matching and live device verification rem
 - [x] Show progress and separate pending, covered, missing and delayed counts in host Admin.
 
 ## Work log
+
+- **2026-12-25** - Prepared the playback lyrics commit for main. Verified GitHub base e777a19 and isolated album work. Windows Node checks passed. Live playback remains unverified.
+
+- **2026-12-25** - Both playback views show dots through blank cues and estimate unmarked breaks after six seconds of a ten-second or longer interval. Preview skips blanks. All 12 Windows Node scripts passed including simulated gaps and seeking. Sustained vocals may trigger early dots. Live browser and native Mac/Linux checks remain open.
+
+- **2026-12-25** - Now Playing and fullscreen show intro dots and the upcoming lyric beneath the current line. Adjustment UI unchanged. All 12 Node scripts passed on Windows with simulated playback. Live browser, multi-device and native macOS/Linux checks remain open.
 
 Add new entries first. Keep each entry brief and include the date, outcome, verification and next steps.
 

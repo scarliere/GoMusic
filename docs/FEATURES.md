@@ -9,7 +9,7 @@ Paths below start at [gomusic](../gomusic/). Handler names refer to [app.py](../
 | Install or set up a new room | `launcher.py`, `platforms/`, `app.py`, `admin_routes.py`, `index.html` and `app.js`. See [login services](../technical.md#start-the-server-at-login). | `test_onboarding.py`, `test_layout.py`, `test_host_audio.py` |
 | Enable background lyrics for completed downloads | Admin settings in `admin_routes.py` and `admin.js`, `core/downloads/manager.py` and `core/downloads/lyrics.py` | `test_lyrics_worker.py`, `browser/lyrics.js` |
 | Review lyric timing and alternative matches on the host | `lyrics_routes.py`, `_lyric_editor.html`, `lyric_editor.js` and `lyric_editor.css` | `test_lyric_editor.py` |
-| Follow synchronized lyrics | `core/library/lyrics.py`, `lyrics_routes.py`, `lyrics.js` and `player-state.js` | `test_library_routes.py`, `browser/lyrics.js` |
+| Follow current and upcoming lyrics in Now Playing and fullscreen | `core/library/lyrics.py`, `lyrics_routes.py`, `lyrics.js` and `player-state.js` | `test_library_routes.py`, `browser/lyrics.js` |
 | View listening statistics | `history.js`, `history_routes.py`, `core/storage/history.py` and `_statistics.html` | `test_history.py` |
 | Sign in to Admin or restart the server | `admin.js` and [admin_routes.py](../gomusic/admin_routes.py) handle sessions, diagnostics, player controls, Bluetooth and restart. Room settings and downloader updates use the same access check. | `test_onboarding.py` covers local setup for new and legacy rooms. See also `test_admin.py`, `test_playback.py`, `test_recovery.py` |
 | Join a room or rotate its PIN | `room.js`, `room.py` → `register_room`, `register_device`. Check both guest admission and socket reconnect. | `test_rooms.py` |
@@ -34,6 +34,8 @@ Paths below start at [gomusic](../gomusic/). Handler names refer to [app.py](../
 The [CI matrix](../.github/workflows/platforms.yml) installs the base package with development tools and runs Python and Node checks on Windows, macOS and Linux. For each native host, use a fresh disposable room, complete setup through localhost, verify login after restart, play a local MP3 with an LRC file, pause and seek, and inspect History counts. Test downloads separately with the optional packages and an authorized source. Stop, update and restart the login service, check logs and verify that removing it keeps the room. CI simulations do not exercise a physical speaker or a login session.
 
 On each host platform use a disposable room on loopback port 5556 and run `python -m pytest tests/test_lyric_editor.py`. In Fix metadata > Lyrics compare a known test recording with its cues, save a correction and reopen after restart. Check Reset and alternative restoration, unchanged playback and guest denial.
+On Windows, macOS and Linux run `node tests/browser/lyrics.js`. In both player views check the intro and mid-song pause dots, upcoming line, backward seeks and final line with a timed test track.
+
 
 On Windows, macOS and Linux run `python -m pytest tests/test_lyrics_worker.py` with simulated downloads and provider responses. For a live test use an authorized test track and a public LRCLIB contact. Confirm Added to library, immediate queueing, playback during lookup and lyric refresh without restarting the song. Repeat offline and with an existing manual file.
 

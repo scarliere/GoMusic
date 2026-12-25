@@ -5,11 +5,29 @@ socket.on('lyrics_ready',id=>{
   if(id===lyricTrack)lyricTrack=undefined;
 });
 
-function showLyric(text){
+function showLyric(text,next){
   for(const node of lyricOutputs){
     node.textContent=text;
+    if(next){
+      const preview=document.createElement('span');
+      preview.textContent=next;
+      node.append(preview);
+    }
     node.hidden=!text;
   }
+}
+
+function playbackCues(lines){
+  // Estimate unmarked breaks only between sung lines. Explicit blank cues take priority.
+  const cues=[];
+  lines.forEach((line,i)=>{
+    cues.push(line);
+    const next=lines[i+1];
+    if(line[1] && next?.[1] && next[0]-line[0]>=10000){
+      cues.push([line[0]+6000,'']);
+    }
+  });
+  return cues;
 }
 
 function syncLyrics(){
@@ -18,13 +36,13 @@ function syncLyrics(){
     lyricTrack=id;
     lyricRequest?.abort();
     lyricLines=[];
-    lyricIndex=-1;
+    lyricIndex=null;
     showLyric('');
     if(!id)return;
     const controller=lyricRequest=new AbortController();
     fetch('/api/tracks/'+id+'/lyrics',{signal:controller.signal})
       .then(response=>response.ok?response.json():[])
-      .then(lines=>{if(!controller.signal.aborted)lyricLines=lines})
+      .then(lines=>{if(!controller.signal.aborted)lyricLines=playbackCues(lines)})
       .catch(()=>{}); // Optional lyrics must never interrupt playback.
   }
   if(!lyricLines.length)return;
@@ -37,7 +55,9 @@ function syncLyrics(){
   }
   if(lyricIndex!==low-1){
     lyricIndex=low-1;
-    showLyric(lyricLines[lyricIndex]?.[1]||'');
+    let next=low;
+    while(next<lyricLines.length && !lyricLines[next][1])next++;
+    showLyric(lyricLines[lyricIndex]?.[1]||'...',lyricLines[next]?.[1]);
   }
 }
 
