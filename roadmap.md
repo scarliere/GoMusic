@@ -1,6 +1,6 @@
 # GoMusic roadmap
 
-**Stable** 0.17.0 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-26
+**Stable** 0.18.0 · **Next priority** Native database verification and playback recovery · **Last updated** 2026-12-26
 
 Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
 
@@ -206,6 +206,10 @@ Implemented and tested locally. Online matching and live device verification rem
 - [x] Show progress and separate pending, covered, missing and delayed counts in host Admin.
 
 ## Work log
+
+- **2026-12-26** - Built stable 0.18.0 with a pinned Ed25519 public key. Passed 173 Python tests, 15 subtests, 13 Node simulations, Windows Setup reinstall/removal and data retention. Verified signed ZIP upgrade and forced startup rollback in isolated Windows rooms with mocked downloads and loopback startup. Publication and hosted CI pending. No physical USB interruption, real browser, playback or multi-device checks.
+
+- **2026-12-26** - Windows portable GitHub updates implemented locally. Verified the full ZIP swap on disposable Windows 0.16.0 to 0.17.0 copies with a temporary key, simulated GitHub and loopback health endpoint. Passed 170 Python tests plus 15 subtests and 13 Node scripts, then 11 targeted updater tests including three added layout cases. Locked file and startup rollback simulated. Production key and first manual trusted build pending. No publication, real browser restart, USB interruption, Mac or Linux checks.
 
 - **2026-12-26** - Published stable v0.17.0 as GitHub Latest. Verified both Windows downloads and SHA-256 files against GitHub, hosted Windows/macOS/Linux checks, isolated Setup reinstall/uninstall and room retention, portable v0.16.0 upgrade/restart and both launcher rename checks using a browser stand-in. Unsigned. Physical playback and multi-device checks remain open.
 

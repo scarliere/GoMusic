@@ -26,6 +26,15 @@ Every release must:
 
 During the pre-1.0 period, `0.Y.0` releases can still evolve quickly, but compatibility follows the definitions above rather than Semantic Versioning’s looser interpretation of zero-major releases.
 
-## Future signed application updates
+## Signed application updates
 
-Beta.2 has no pinned key. Keep installation disabled until platform verification and a manual release carrying the reviewed Ed25519 public PEM in `gomusic/update_worker.py`. Keep private signing material outside the repository and build. The application-only format is `GoMusic-X.Y.Z-app1.zip` (include any beta suffix in the version), with only the clean distributable `gomusic/` tree, no credentials or room data. Attach `.zip.sha256` containing the lowercase SHA-256 hex digest, two spaces, ZIP basename and LF, plus `.zip.sig` containing the raw Ed25519 signature over those exact checksum bytes. Do not offer this format for runtime, dependency or launcher changes. Publish the full versioned archive for manual upgrades.
+Beta.2 has no pinned key. Keep installation disabled until platform verification and a manual release carrying the reviewed Ed25519 public PEM in `gomusic/update_worker.py`. Keep private signing material outside the repository and build. For Windows portable updates sign the checksum of the complete GoMusic-X.Y.Z-Windows-x64-Portable.zip using the same sidecar format below. Ship both sidecars alongside the ZIP. Test on a disposable portable room first. The application-only format is `GoMusic-X.Y.Z-app1.zip` (include any beta suffix in the version), with only the clean distributable `gomusic/` tree, no credentials or room data. Attach `.zip.sha256` containing the lowercase SHA-256 hex digest, two spaces, ZIP basename and LF, plus `.zip.sig` containing the raw Ed25519 signature over those exact checksum bytes. Do not offer this format for runtime, dependency or launcher changes. Publish the full versioned archive for manual upgrades.
+
+Starting with 0.18.0 the Windows release account uses a DPAPI-protected key in %LOCALAPPDATA%\GoMusicRelease\portable-ed25519.dpapi. Install pywin32 in the release environment only. After reviewing the build, run python -m scripts.windows.sign_release from the repository root. Keep a secure independent recovery backup. A copy of the DPAPI file alone cannot restore a lost Windows profile.
+
+For an external Ed25519 PEM key and OpenSSL 3, run from the release output directory in PowerShell with $zip set to the ZIP basename and $keyPath pointing outside the checkout. Verify the checksum against the ZIP and confirm the public key matches the pinned key before publishing.
+
+```powershell
+openssl pkeyutl -sign -rawin -inkey $keyPath -in "$zip.sha256" -out "$zip.sig"
+openssl pkeyutl -verify -rawin -pubin -inkey $publicKeyPath -in "$zip.sha256" -sigfile "$zip.sig"
+```

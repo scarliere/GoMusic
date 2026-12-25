@@ -72,7 +72,7 @@ Expanding the statistics panel in History requests `GET /history?stats=1&period=
 
 The host checks the latest 100 public GitHub releases at startup and daily. Host Admin reads cached status at `GET /api/admin/updates`. A CSRF-protected POST with `channel` set to `stable` or `beta` saves the channel and checks now. Only validated version tags form links. Notes render as text. On Socket.IO reconnect, player pages compare `GET /api/version` to their rendered version and reload on change.
 
-`POST /api/admin/updates/install` requires host Admin, CSRF, a compatible signed release, matching version and explicit playback interruption consent. Version 0.17.0 returns 409 because signing is unconfigured. Downloads and searches block restart.
+`POST /api/admin/updates/install` requires host Admin, CSRF, a compatible signed release, matching version and explicit playback interruption consent. Version 0.17.0 returns 409 because signing is unconfigured. Downloads and searches block restart. The status field `portable` identifies the adjacent-Data Windows layout. It requires the versioned Windows x64 portable ZIP, checksum and signature from GitHub. Verification and extraction precede shutdown. The helper restarts on the same port in local or LAN mode and checks /api/version on loopback.
 
 ## Artwork diagnostics
 

@@ -176,6 +176,7 @@ async function softwareUpdates(manual=false){
     $('#release-link').textContent=show?'View release notes and downloads':'GitHub releases';
     $('#release-help').textContent=!result.signed?
       'Manual upgrade required. This build has no trusted signing key. Stop GoMusic and back up the entire room before updating.':
+      result.enabled && result.portable?'The signed portable update backs up Data and restarts GoMusic. Keep the drive connected.':
       result.enabled?'Updating interrupts playback and backs up the room.':'Use the manual upgrade guide if no compatible signed update is offered.';
     install.disabled=!show || !result.enabled;
     later.onclick=()=>{
@@ -184,14 +185,19 @@ async function softwareUpdates(manual=false){
     };
     install.onclick=async()=>{
       if(!confirm('Stop playback, back up the room and restart into GoMusic '+release.version+'?'))return;
-      install.disabled=true;
+      clearTimeout(releaseTimer);
+      check.disabled=channel.disabled=later.disabled=install.disabled=true;
       status.textContent='Downloading and verifying...';
       try{
         await api('/api/admin/updates/install',{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({version:release.version,interrupt:true})});
         status.textContent='Restarting... Check the installed version after the room returns.';
         releaseTimer=setTimeout(()=>softwareUpdates(),5000);
-      }catch(error){status.textContent=error.message}
+      }catch(error){
+        status.textContent=error.message;
+        check.disabled=channel.disabled=install.disabled=false;
+        releaseTimer=setTimeout(()=>softwareUpdates(),60000);
+      }finally{later.disabled=false}
     };
     releaseTimer=setTimeout(()=>softwareUpdates(),result.checking?2000:60000);
   }catch(error){

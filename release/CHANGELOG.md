@@ -2,6 +2,12 @@
 
 All notable GoMusic changes are recorded here. Versions follow [GoMusic's `X.Y.Z` policy](VERSIONING.md).
 
+## [0.18.0] - 2026-12-26
+
+- Enable host-approved GitHub updates for writable Windows portable copies. Verify the full ZIP against the pinned Ed25519 key before shutting down.
+- Preserve Data, back up the stopped room and revert program files and room changes if startup fails. No schema migration.
+- Install this first trusted build manually. Restart and check the version and library. Keep the previous application and stopped room together for recovery. Setup and LOCAL storage still require manual upgrades.
+
 ## [0.17.0] - 2026-12-25
 
 - Retry unresolved albums and missing covers on the first online launch of an updated version. Keep successful and custom covers. Resume the queue after restart and respect provider cooldowns.

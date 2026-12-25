@@ -21,5 +21,14 @@ async function test(){
   assert.equal(nodes['#release-notes'].hidden,true);
   await ctx.softwareUpdates(true);
   assert.equal(nodes['#release-notes'].hidden,false);
+  ctx.fetch=async()=>({ok:true,json:async()=>({release,signed:true,enabled:true,portable:true})});
+  await ctx.softwareUpdates(true);
+  assert.equal(nodes['#release-install'].disabled,false);
+  let posted;
+  ctx.confirm=()=>true;
+  ctx.fetch=async(url,options)=>{posted=[url,JSON.parse(options.body)];return {ok:true,status:202,json:async()=>({})}};
+  await nodes['#release-install'].onclick();
+  assert.deepEqual(posted,['/api/admin/updates/install',{version:release.version,interrupt:true}]);
+  assert.equal(nodes['#release-install'].disabled,true);
 }
 test().catch(error=>{console.error(error);process.exitCode=1});

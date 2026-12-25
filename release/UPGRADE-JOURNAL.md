@@ -2,6 +2,12 @@
 
 This is the narrative record of how GoMusic evolves. The changelog answers *what shipped*; this journal records *why it changed, how compatibility was protected, and what operators should observe after upgrading*.
 
+## 0.18.0 - 2026-12-26
+
+Earlier portable builds cannot authenticate an update. Stop GoMusic and back up the entire room including hidden files. Extract 0.18.0 into a fresh folder and copy the stopped Data folder beside Runtime. Never merge libraries. Setup users can rerun Setup. On macOS and Linux stop the service and upgrade using the existing installation method. Restart on the original data path. No database migration is needed.
+
+For later signed releases use Admin > GoMusic updates on the Windows portable host. Keep the drive writable and connected with room for the ZIP, runtime, helper and full backup. Confirm playback interruption. The helper retains the previous files, checks the restarted version and attempts rollback on failure. Verify Admin login, library, queue and playback. For manual recovery stop the host and restore the old application with the matching stopped room backup.
+
 ## 0.17.0 - 2026-12-25
 
 This backward-compatible update adds room-level prayer controls and persistent artwork diagnostics. Stop the host or login service on Windows, macOS or Linux and preserve the old application and a complete stopped room backup, including hidden files. Update using the same installation method and restart using the same data location.

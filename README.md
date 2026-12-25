@@ -4,7 +4,7 @@ GoMusic lets everyone on the same local network add songs to one shared queue. R
 
 ## Windows 10/11 x64
 
-**[Download GoMusic 0.17.0 Setup](https://github.com/scarliere/GoMusic/releases/download/v0.17.0/GoMusic-0.17.0-Windows-x64-Setup.exe)** or [get the portable ZIP](https://github.com/scarliere/GoMusic/releases/download/v0.17.0/GoMusic-0.17.0-Windows-x64-Portable.zip). Both include Python and the media tools. Both are unsigned. [Release notes and checksums](https://github.com/scarliere/GoMusic/releases/tag/v0.17.0).
+**[Download GoMusic 0.18.0 Setup](https://github.com/scarliere/GoMusic/releases/download/v0.18.0/GoMusic-0.18.0-Windows-x64-Setup.exe)** or [get the portable ZIP](https://github.com/scarliere/GoMusic/releases/download/v0.18.0/GoMusic-0.18.0-Windows-x64-Portable.zip). Both include Python and the media tools. The portable ZIP has a detached update signature. Neither build has Windows Authenticode signing. [Release notes and checksums](https://github.com/scarliere/GoMusic/releases/tag/v0.18.0).
 
 - **Installed** - Run Setup and open **GoMusic** from Start. Create your Admin password in the browser. The room stays in `%LOCALAPPDATA%\GoMusic\Data` after uninstall.
 - **Portable** - Extract the entire ZIP into a writable folder. Open **Start GoMusic.cmd** and create your Admin password in the console. Keep `Data` beside `Runtime`.
@@ -55,7 +55,7 @@ Use a trusted local network. GoMusic uses unencrypted HTTP. Keep the server off 
 
 For portable beta.1 or beta.2, stop GoMusic and extract the new ZIP into a **different folder**. Copy the entire stopped `Data` folder beside the new `Runtime`. Never merge two rooms. If you used LOCAL, back up `%LOCALAPPDATA%\GoMusicPortable\Data` and use a copy of that room. Keep the old folder intact for rollback.
 
-Starting with beta.2, **Admin > GoMusic updates** checks GitHub at startup and daily. Choose Beta and stable for previews. This release requires manual installation until a trusted signing key ships.
+Starting with beta.2, **Admin > GoMusic updates** checks GitHub at startup and daily. Choose Beta and stable for previews. Install the first portable build with a trusted key manually. Subsequent signed Windows portable releases can be installed here when Data is beside Runtime.
 
 
 Stop GoMusic and [back up the entire room folder](technical.md#keep-the-same-library) before updating. Stored room passwords carry over. If your room used the old shared password, create a new one on the host at localhost.

@@ -137,5 +137,5 @@ if __name__ == "__main__":
         outputs.append(setup)
     for path in outputs:
         checksum = f"{digest(path)}  {path.name}\n"
-        path.with_suffix(path.suffix + ".sha256").write_text(checksum, encoding="ascii")
+        path.with_suffix(path.suffix + ".sha256").write_text(checksum, encoding="ascii", newline="\n")
         print(checksum)

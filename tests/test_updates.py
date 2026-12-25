@@ -43,15 +43,24 @@ def test_release_checks(tmp_path):
     assert updates.version_key("2.0.0") > updates.version_key("2.0.0-beta.10")
 
 
-def test_verify_and_stage(tmp_path, monkeypatch):
+@pytest.mark.parametrize("portable", [True, False])
+def test_verify_and_stage(tmp_path, monkeypatch, portable):
     package = tmp_path / "gomusic"
     room = tmp_path / "room"
     key = ECC.generate(curve="Ed25519")
     monkeypatch.setattr(worker, "PUBLIC_KEY", key.public_key().export_key(format="PEM").encode())
-    name = "GoMusic-1.0.0-app1.zip"
+    name = worker.archive_name("1.0.0", portable)
+    app = "gomusic/__init__.py"
+    if portable:
+        package = tmp_path / "Runtime"
+        package.mkdir()
+        app = "GoMusic/Runtime/Lib/site-packages/" + app
     blob = BytesIO()
     with ZipFile(blob, "w") as z:
-        z.writestr("gomusic/__init__.py", '__version__ = "1.0.0"')
+        if portable:
+            for file in (*worker.PORTABLE_FILES[1:], "Runtime/python.exe", "Runtime/portable.py"):
+                z.writestr("GoMusic/" + file, "fixture")
+        z.writestr(app, '__version__ = "1.0.0"')
     checksum = f"{hashlib.sha256(blob.getvalue()).hexdigest()}  {name}\n".encode()
     sig = eddsa.new(key, "rfc8032").sign(checksum)
     files = {name: blob.getvalue(), name+".sha256": checksum, name+".sig": sig}
@@ -63,14 +72,14 @@ def test_verify_and_stage(tmp_path, monkeypatch):
         return response
 
     monkeypatch.setattr(requests, "get", download)
-    path = worker.stage_update(updates.RELEASES, "1.0.0", package, room)
-    assert (path.parent / "candidate/__init__.py").exists()
+    path = worker.stage_update(updates.RELEASES, "1.0.0", package, room, portable=portable)
+    assert (path.parent / "candidate" / app.split("/", 1)[1]).exists()
     files[name+".sig"] = bytes(64)
     with pytest.raises(ValueError):
-        worker.stage_update(updates.RELEASES, "1.0.0", package, room)
+        worker.stage_update(updates.RELEASES, "1.0.0", package, room, portable=portable)
     files[name] += b"!"
     with pytest.raises(ValueError, match="Checksum"):
-        worker.stage_update(updates.RELEASES, "1.0.0", package, room)
+        worker.stage_update(updates.RELEASES, "1.0.0", package, room, portable=portable)
 
 
 @pytest.mark.parametrize("fail", [True, False])
@@ -95,3 +104,70 @@ def test_room_rollback(tmp_path, monkeypatch, fail):
     assert (package / "old").exists() == fail
     assert (room / ".admin").read_text() == "fixture"
     assert (room / "gomusic.db").read_text() == ("before" if fail else "migrated")
+
+
+@pytest.mark.parametrize("failure", ["locked", "startup", None])
+def test_portable_swap(tmp_path, monkeypatch, failure):
+    work = tmp_path / "stage"
+    candidate = work / "candidate"
+    candidate.mkdir(parents=True)
+    room = tmp_path / "Data"
+    room.mkdir()
+    (room / "music").write_text("original")
+    for base, value in [(tmp_path, "old"), (candidate, "new")]:
+        (base / "Runtime").mkdir()
+        (base / "Runtime/python.exe").write_text(value)
+        for name in worker.PORTABLE_FILES[1:]:
+            (base / name).write_text(value)
+    if failure == "locked":
+        rename = type(tmp_path).rename
+
+        def locked(path, destination):
+            if path == tmp_path / "Start GoMusic LAN.cmd":
+                raise PermissionError()
+            return rename(path, destination)
+
+        monkeypatch.setattr(type(tmp_path), "rename", locked)
+
+    def launch(*args):
+        if failure == "startup":
+            (room / "music").write_text("changed")
+            raise RuntimeError()
+        return "new"
+
+    monkeypatch.setattr(worker, "launch", launch)
+    monkeypatch.setattr(worker.subprocess, "Popen", Mock(return_value="old"))
+    expected = "old" if failure else "new"
+    assert worker.install(work, tmp_path / "Runtime", room, ["test"], 5556, "1.0.0",
+                          portable=True) == expected
+    assert (room / "music").read_text() == "original"
+    for name in ("Runtime/python.exe", *worker.PORTABLE_FILES[1:]):
+        assert (tmp_path / name).read_text() == expected
+
+
+@pytest.mark.skipif(updates.os.name != "nt", reason="Windows portable layout")
+@pytest.mark.parametrize("mode", ["portable", "installed", "local"])
+def test_portable_offer(tmp_path, monkeypatch, mode):
+    runtime = tmp_path / "Runtime"
+    runtime.mkdir()
+    (runtime / "portable.py").touch()
+    room = tmp_path / ("Local" if mode == "local" else "Data")
+    monkeypatch.setattr(updates.sys, "executable", str(runtime / "python.exe"))
+    monkeypatch.setattr(updates.sys, "orig_argv", ["--installed"] if mode == "installed" else [])
+    monkeypatch.setattr(updates, "__file__", str(runtime / "Lib/site-packages/gomusic/updates.py"))
+    monkeypatch.setattr(updates, "PUBLIC_KEY", b"fixture")
+    app, _ = create_app(room, testing=True, host="127.0.0.1", port=5556)
+    app.config["ALLOW_RESTART"] = True
+    host = app.test_client()
+    with host.session_transaction() as session:
+        session.update(admin_authenticated=True, admin_csrf="test")
+    name = "GoMusic-9.0.0-Windows-x64-Portable.zip"
+    assets = [{"name": name + suffix} for suffix in ("", ".sha256", ".sig")]
+    with patch("gomusic.updates.requests.get") as get:
+        get.return_value.json.return_value = [{"tag_name": "v9.0.0", "assets": assets}]
+        for signed in (True, False):
+            result = host.post("/api/admin/updates", json={"channel": "stable"},
+                               headers={"X-GoMusic-CSRF": "test"}).json
+            assert result["portable"] == (mode == "portable")
+            assert result["enabled"] == (signed and mode == "portable")
+            assets.pop()

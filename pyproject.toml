@@ -1,6 +1,6 @@
 [project]
 name = "gomusic"
-version = "0.17.0"
+version = "0.18.0"
 description = "LAN-only collaborative music player"
 readme = "README.md"
 requires-python = ">=3.10"

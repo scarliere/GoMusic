@@ -36,7 +36,10 @@ offline. Downloads, online artwork, metadata and prayer updates use internet.
 The browser, Windows and temporary tools can keep local caches and history.
 Keep this drive private. It includes your personal library once populated.
 
-Admin > GoMusic updates checks GitHub daily. This build requires manual upgrades.
+Admin > GoMusic updates checks GitHub daily. Use Install when a
+trusted signed portable update is available. Keep the drive connected until
+GoMusic restarts. Allow space for a full Data backup and the new runtime.
+Otherwise follow the manual steps below.
 For an upgrade, extract into a separate folder, then copy the stopped Data
 folder into it. Keep the previous copy intact for rollback. Never merge two
 Data folders. Do not copy a running database. Launch only one copy at a time.
@@ -51,5 +54,5 @@ Components
 Licenses are included in Runtime and the Python package metadata.
 Fingerprint lookup requires your own ACOUSTID_API_KEY environment variable.
 Local MP3 playback requires no API key. A current web browser is required.
-This release is unsigned. Use it only on PCs
+Windows binaries lack Authenticode signatures. Use it only on PCs
 where you have permission to run portable software.
