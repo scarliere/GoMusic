@@ -22,7 +22,7 @@ def lyrics(music_dir: Path, filename: str) -> list[tuple[int, str]]:
     return parse_lrc(text)
 
 
-def parse_lrc(text: str) -> list[tuple[int, str]]:
+def parse_lrc(text: str, *, ordered=False) -> list[tuple[int, str]]:
     offset = re.search(r"\[offset:\s*([+-]?\d{1,8})\]", text, re.I)
     advance = int(offset[1]) if offset else 0
     lines = []
@@ -37,4 +37,6 @@ def parse_lrc(text: str) -> list[tuple[int, str]]:
         if len(words) > 500 or len(lines) + len(times) > 4000:
             return []
         lines.extend((time, words) for time in times)
+    if ordered and any(a[0] > b[0] for a, b in zip(lines, lines[1:])):
+        return []
     return sorted(lines, key=lambda item: item[0])

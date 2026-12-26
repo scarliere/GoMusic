@@ -165,7 +165,7 @@ def create_app(data_dir: Path | None = None, testing: bool = False, *,
         socketio.emit("library_changed")
         return int(track["id"])
 
-    lyric_worker = LyricsWorker(store, music_dir, socketio)
+    lyric_worker = LyricsWorker(store, music_dir, socketio, playback_room)
     app.extensions["lyrics_worker"] = lyric_worker
     download_manager = DownloadManager(
         perform_download, lambda jobs: socketio.emit("downloads_changed", jobs),

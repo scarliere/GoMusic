@@ -42,6 +42,16 @@
     searchKey=null;
     source.replaceChildren(new Option(data.source||(data.lines.length?'Local .lrc file':'No local lyrics'),'saved'));
     if(data.source)source.add(new Option(data.local.length?'Original .lrc file':'Remove alternative (no local file)','local'));
+    const auto=data.automatic,warning=get('warning');
+    warning.hidden=!auto;
+    if(auto){
+      warning.textContent='Review / '+auto.score+' points / '+auto.delta+'s difference '+auto.reason;
+      if(auto.choice){
+        choices=[auto.choice];
+        searchKey=auto.key;
+        source.add(new Option('Suggested / '+auto.choice.label+'s','0'));
+      }
+    }
     search.hidden=!data.online;
     get('offline').hidden=data.online;
     get('body').hidden=false;
@@ -72,6 +82,8 @@
       timer=setInterval(preview,100);
     }catch(error){if(request===version)notice.textContent=error.message}
   });
+  const requested=new URLSearchParams(location.search).get('lyrics');
+  if(/^\d+$/.test(requested))document.querySelector('.edit-row[data-id="'+requested+'"] .lyric-edit')?.click();
   get('close').onclick=()=>dialog.close();
   dialog.onclose=()=>{version++;clearInterval(timer);clearTimeout(poll)};
   source.onchange=selectSource;

@@ -10,7 +10,7 @@ Agents must read this file before every task and update it before finishing, fol
 
 | Order | Focus | Outcome |
 | --- | --- | --- |
-| Next session | [Artwork and lyrics](#next-session) | Carry forward the recording version fix and improve automatic lyric selection. |
+| Next session | [Artwork and lyrics](#next-session) | Verify the recording version fix and automatic lyric selection together before release. |
 | 1. Immediate | [Database reliability](#database-reliability) | Close SQLite handles predictably and protect shared edits. |
 | 2. High | [Live verification](#outstanding-live-verification) and host support | Confirm playback recovery, artwork and UI behavior on real devices. |
 | 3. High | [Backend structure](#backend-structure) | Keep route and storage boundaries stable during native checks. |
@@ -24,20 +24,23 @@ This order guides scheduling. Continue cross-platform checks and documentation w
 ## Next session
 
 - [x] Fix artwork matching for featured credits before version labels. Remembering Sunday (ATL's Version) resolves to The Forever Sessions, Vol. 1 on Deezer and iTunes. The original recording has almost the same duration and must remain separate. Tested locally, unreleased.
-- [ ] Implement [automatic lyric selection](#automatic-lyric-selection) below. Reuse the recording version and guest checks. Add a Remembering Sunday regression test for lyrics that rejects the original even when timing matches. Preserve saved choices, local LRC files and offsets.
-- [ ] Verify both changes together and include them in the next planned release. Keep publication separate until requested.
+- [x] Implement [automatic lyric selection](#automatic-lyric-selection) below. Reuse the recording version and guest checks. Add a Remembering Sunday regression test for lyrics that rejects the original even when timing matches. Preserve saved choices, local LRC files and offsets.
+- [x] Verify both changes together and include them in 0.20.0.
+- [ ] Publish stable 0.20.0 and verify signed downloads (in progress).
 
 ## Automatic lyric selection
 
-Next session, start with LRCLIB fallback search and candidate ranking, then persistent backfill and Admin diagnostics. Extend LyricsWorker in gomusic/core/downloads/lyrics.py. Review gomusic/lyrics_routes.py, the LRC parser, lyric_edits and artwork matching helpers first. Stable 0.19.0 has none of these new changes. The investigation found that some manual choices already passed the current two-second and exact metadata checks. Historical lookup failures were not recorded.
+Implemented on the development topic branch. Stable 0.19.0 does not include these changes. Native and live checks remain open.
 
-- [ ] Protect local LRC files, manual replacements, verified lyrics, timing offsets and Needs correction decisions. Recheck edits, file identity and current metadata before writing. Respect the Admin online setting and cancellation.
-- [ ] Try exact title and artist with resolved album and duration, then without album. Fall back to the editor's broader search. Normalize punctuation, Unicode, featured credits, collaborations and editions. Reject conflicting artists, alternate recordings, instrumentals and invalid or unusable synced lines.
-- [ ] Rank title, artist, duration, album and timestamp quality with provisional weights 35/30/20/10/5. Start with 90+ auto, 80-89 auto with a review pill, 65-79 suggest in the editor, lower reject. Calibrate using fixtures. Leave ambiguous ties for review. Missing album data alone should not block a strong match.
-- [ ] Keep two seconds as high confidence. Require strong metadata through five seconds, stronger confirmation and a warning through eight, and manual review beyond eight. Validate timestamp order and coverage. Never change audio or timing to fit a result.
-- [ ] Persist a deduplicated queue for missing lyrics on upgrade, uploads, imports and downloads. Resume after restart. Retry after metadata correction or album discovery. Prioritize current playback, queued songs and manual requests. Share request spacing and cooldowns. Honor Retry-After on 429, retry 503 after one hour, network errors after 30 minutes and misses after seven days.
-- [ ] Add Admin counts, retry missing, review uncertain matches and searchable sanitized logs with provider, attempts, rejection reasons, timing difference, confidence and next retry. Keep manual selection available.
-- [ ] Test with disposable rooms and synthetic fixtures, including stale results, concurrent edits, retries, restarts and review UI. Update affected guides. Track native checks separately. This is implementation intent only. No release or production deployment requested.
+- [x] Protect local LRC files, manual replacements, verified lyrics, timing offsets and Needs correction decisions. Recheck edits, file identity and current metadata before writing. Respect the Admin online setting and cancellation.
+- [x] Try exact title and artist with resolved album and duration, then without album. Fall back to the editor's broader search. Normalize punctuation, Unicode, featured credits, collaborations and editions. Reject conflicting artists, alternate recordings, instrumentals and invalid or unusable synced lines.
+- [x] Rank title, artist, duration, album and timestamp quality with provisional weights 35/30/20/10/5. Start with 90+ auto, 80-89 auto with a review pill, 65-79 suggest in the editor, lower reject. Calibrate using fixtures. Leave ambiguous ties for review. Missing album data alone should not block a strong match.
+- [x] Keep two seconds as high confidence. Require strong metadata through five seconds, stronger confirmation and a warning through eight, and manual review beyond eight. Validate timestamp order and coverage. Never change audio or timing to fit a result.
+- [x] Persist a deduplicated queue for missing lyrics on upgrade, uploads, imports and downloads. Resume after restart. Retry after metadata correction or album discovery. Prioritize current playback, queued songs and manual requests. Share request spacing and cooldowns. Honor Retry-After on 429, retry 503 after one hour, network errors after 30 minutes and misses after seven days.
+- [x] Add Admin counts, retry missing, review uncertain matches and searchable sanitized logs with provider, attempts, rejection reasons, timing difference, confidence and next retry. Keep manual selection available.
+- [x] Test with disposable rooms and synthetic fixtures, including stale results, concurrent edits, retries, restarts and review UI. Update affected guides. Track native checks separately. Stable release requested on 2026-12-26.
+
+- [ ] On Windows, macOS and Linux, verify upgrade backfill and offline recovery with an authorized test library. Check real LRCLIB match quality, Admin review and playback refresh on a host and phone.
 
 ## Database reliability
 
@@ -225,6 +228,10 @@ Implemented and tested locally. Online matching and live device verification rem
 - [x] Show progress and separate pending, covered, missing and delayed counts in host Admin.
 
 ## Work log
+
+- **2026-12-26** - Preparing stable 0.20.0. Version files, download links, changelog and upgrade journal updated. Final tests, packaging and publication in progress. Production host details pending.
+
+- **2026-12-26** - Implemented automatic lyric ranking, persistent backfill, retry policies and Admin review on feature/album-art-providers. Updated the three guides. Windows disposable rooms and mocked providers passed 239 Python tests and 15 subtests including Remembering Sunday, concurrent edits and restart recovery. All 14 Node simulations passed. Admin retains the latest outcome per track. Live provider, browser, native macOS/Linux and multi-device checks remain open. Unreleased.
 
 - **2026-12-26** - Confirmed by source inspection that portable lyric timing edits use the room database and depend on matching lyrics. No live library checked.
 

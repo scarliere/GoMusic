@@ -29,6 +29,12 @@ CREATE TABLE IF NOT EXISTS duplicate_reviews (
   signature TEXT NOT NULL, choice TEXT NOT NULL,
   PRIMARY KEY(first_id,second_id), CHECK(first_id < second_id)
 );
+CREATE TABLE IF NOT EXISTS lyric_jobs (
+  track_id INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE,
+  state TEXT DEFAULT 'pending', attempts INTEGER DEFAULT 0, due REAL DEFAULT 0,
+  reason TEXT DEFAULT '', score INTEGER, delta REAL, suggestion TEXT, updated REAL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS lyrics_due ON lyric_jobs(due);
 CREATE TABLE IF NOT EXISTS lyric_edits (
   track_id INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE,
   offset_ms INTEGER NOT NULL, status TEXT NOT NULL, replacement TEXT,
@@ -168,6 +174,20 @@ class Store(LibraryQueries, QueueQueries, PlaylistsQueries, HistoryQueries, Sett
             if "album" not in columns:
                 db.execute("INSERT OR REPLACE INTO settings VALUES ('library.album_scan','pending')")
             db.executescript("""
+                INSERT OR IGNORE INTO lyric_jobs(track_id) SELECT id FROM tracks;
+                CREATE TRIGGER IF NOT EXISTS enqueue_lyrics AFTER INSERT ON tracks BEGIN
+                  INSERT OR IGNORE INTO lyric_jobs(track_id) VALUES(new.id);
+                END;
+                CREATE TRIGGER IF NOT EXISTS refresh_lyrics AFTER UPDATE OF title,artist,album,duration,filename ON tracks
+                WHEN new.title!=old.title OR new.artist!=old.artist OR new.album!=old.album
+                     OR new.duration!=old.duration OR new.filename!=old.filename BEGIN
+                  UPDATE lyric_jobs SET due=0,state='pending',suggestion=NULL,reason='',score=NULL,delta=NULL
+                    WHERE track_id=new.id;
+                END;
+                CREATE TRIGGER IF NOT EXISTS protect_lyrics AFTER INSERT ON lyric_edits BEGIN
+                  UPDATE lyric_jobs SET due=NULL,state='edited',suggestion=NULL,reason='',score=NULL,delta=NULL
+                    WHERE track_id=new.track_id;
+                END;
                 CREATE INDEX IF NOT EXISTS tracks_album ON tracks(album_key);
                 CREATE INDEX IF NOT EXISTS tracks_album_due ON tracks(album_due,id) WHERE album='';
                 CREATE TRIGGER IF NOT EXISTS clear_duration_warning AFTER UPDATE OF title,artist,duration ON tracks

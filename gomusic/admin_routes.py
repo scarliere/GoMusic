@@ -136,6 +136,10 @@ def register_admin_controls(app, socketio, store, require_host_admin, *, started
     def admin_lyrics():
         require_host_admin(csrf=request.method == "POST")
         worker = app.extensions["lyrics_worker"]
+        if "jobs" in request.args:
+            if request.method == "POST":
+                worker.retry_missing()
+            return jsonify(worker.progress(request.args.get("q", ""), "review" in request.args)), 200, {"Cache-Control": "no-store"}
         if request.method == "POST":
             data = request.get_json()
             contact = data.get("contact") if isinstance(data, dict) else None

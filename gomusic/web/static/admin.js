@@ -133,6 +133,31 @@ async function refreshArtworkProgress(){
   artTimer=setTimeout(refreshArtworkProgress,5000);
 }
 document.addEventListener('visibilitychange',refreshArtworkProgress);
+let lyricRequest=0;
+async function lyricJobs(retry=false){
+  const version=++lyricRequest,form=$('#lyrics-filter'),counts=$('#lyrics-counts'),log=$('#lyrics-log');
+  const query=encodeURIComponent(form.elements[0].value);
+  try{
+    const data=await api('/api/admin/lyrics?jobs&q='+query+(form.elements[1].checked?'&review':''),
+      retry?{method:'POST'}:{});
+    if(version!==lyricRequest)return;
+    const date=t=>new Date(t*1000).toLocaleString();
+    counts.textContent=Object.entries(data.counts).map(([key,n])=>key+' '+n).join(' / ')||'No tracks';
+    if(data.cooldown*1000>Date.now())counts.textContent+=' / Paused until '+date(data.cooldown);
+    log.replaceChildren();
+    for(const job of data.jobs){
+      const li=document.createElement('li'),link=document.createElement('a');
+      link.href='/library/edit?lyrics='+job.track_id;
+      link.textContent=job.title+' / '+job.artist;
+      li.append(link,' / '+job.state+' / '+job.attempts+' attempts',
+        job.reason?' / '+job.reason:'',job.score!=null?' / '+job.score+' points / '+job.delta+'s difference':'',
+        job.due?' / retry '+date(job.due):'');
+      log.append(li);
+    }
+  }catch(error){if(version===lyricRequest)counts.textContent=error.message}
+}
+$('#lyrics-filter').onsubmit=event=>{event.preventDefault();lyricJobs()};
+$('#lyrics-retry').onclick=()=>lyricJobs(true);
 async function lyricsSettings(event){
   event.preventDefault();
   const save=$('#lyrics-save'),input=$('#lyrics-contact'),result=$('#lyrics-result');
@@ -143,6 +168,7 @@ async function lyricsSettings(event){
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contact:input.value.trim()})
     }:{});
     input.value=data.contact;
+    lyricJobs();
     result.textContent=data.contact?'Background downloads enabled':'Online lyrics off';
     save.disabled=false;
   }catch(error){

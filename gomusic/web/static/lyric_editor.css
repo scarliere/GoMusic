@@ -4,6 +4,7 @@
 @media(max-width:900px){.edit-row{grid-template-columns:minmax(0,1fr)}}
 #lyric-editor{width:min(610px,95vw);max-height:94vh;overflow:auto;padding:22px;color:white;background:var(--panel);border:1px solid #40474c;border-radius:18px}
 #lyric-editor::backdrop{background:#030508d9}
+#lyric-warning{background:#ffda89;color:#261900;border-radius:1em;padding:4px 10px;font-size:13px}
 #lyric-editor h2{font-size:22px;margin:10px 0;overflow-wrap:anywhere}
 #lyric-editor p{font-size:14px;color:#b5bec6;margin:6px 0}
 #lyric-editor .lyric-bar,#lyric-search,.lyric-steps{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}

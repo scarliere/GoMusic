@@ -67,5 +67,17 @@ async function check(){
   assert.equal(summary.textContent,'<Song> - A & B (#9)');
   assert.match(body.textContent,/HTTP 503/);
   assert.match(body.textContent,/Album retry/);
+  nodes['#lyrics-filter'].elements=[{value:'A & B'},{checked:true}];
+  const jobs=document.querySelector('#lyrics-log');
+  jobs.replaceChildren=()=>jobs.rows=[];
+  jobs.append=row=>jobs.rows.push(row);
+  const review=ctx.lyricJobs();
+  assert.equal(pending[5].url,'/api/admin/lyrics?jobs&q=A%20%26%20B&review');
+  pending[5].finish({counts:{review:1},jobs:[{track_id:9,title:'<Song>',artist:'A & B',
+    attempts:1,state:'review',reason:'check timing',score:88,delta:7}]});
+  await review;
+  assert.equal(jobs.rows[0].values[0].href,'/library/edit?lyrics=9');
+  assert.equal(jobs.rows[0].values[0].textContent,'<Song> / A & B');
+  assert.match(jobs.rows[0].values.join(''),/88 points .*7s difference/);
 }
 check().catch(error=>{console.error(error);process.exitCode=1});

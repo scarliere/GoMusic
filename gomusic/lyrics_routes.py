@@ -46,6 +46,7 @@ def register_lyrics(app, socketio, store, music_dir, is_host, worker):
         track = track_for(track_id)
         data = read(track)
         if request.method == "GET":
+            data["automatic"] = worker.review(track_id)
             return jsonify(data), 200, {"Cache-Control": "no-store"}
         body = request.get_json()
         if not isinstance(body, dict):

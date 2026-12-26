@@ -2,6 +2,13 @@
 
 All notable GoMusic changes are recorded here. Versions follow [GoMusic's `X.Y.Z` policy](VERSIONING.md).
 
+## [0.20.0] - 2026-12-26
+
+- Match artwork and lyrics to the correct recording when featured credits precede a version label.
+- Rank synchronized lyrics by recording, duration, album and cue coverage. Review uncertain results in Admin, preview suggestions in the editor and retry missing lyrics.
+- When LRCLIB is enabled, background lookup now covers existing tracks as well as new ones. Title, artist, album and duration may be sent to LRCLIB. Clear the contact before upgrading to opt out. Existing local files, edits and offsets are preserved.
+- This backward-compatible update adds a persistent lyric queue automatically. Back up the stopped room, restart and verify Admin, saved lyrics and playback. To roll back, restore the previous application and matching room backup together.
+
 ## [0.19.0] - 2026-12-26
 
 - Show resolved albums on Home and flag duration mismatches while keeping local playback timing. Normal matching allows eight seconds. Verified album and artwork fallbacks retain the warning.

@@ -2,6 +2,14 @@
 
 This is the narrative record of how GoMusic evolves. The changelog answers *what shipped*; this journal records *why it changed, how compatibility was protected, and what operators should observe after upgrading*.
 
+## 0.20.0 - 2026-12-26
+
+A similar duration can hide a different recording. Artwork and lyrics now check version labels and featured credits together. Automatic lyrics also check cue order and coverage. Ambiguous choices stay in the editor for review.
+
+If you have configured LRCLIB, startup now schedules missing lyrics across the existing library. Clear the contact in Admin before upgrading to prevent online lookups. The provider may receive song titles, artists, albums, durations and the configured contact. New sidecar files are stored beside tracks. Saved choices and local files take priority.
+
+Stop the service and back up both the application and room, including music and hidden files. Windows portable users can install Stable in Admin or copy the stopped Data directory beside Runtime in a fresh extraction. Setup users can rerun Setup. On macOS and Linux update the application using the existing install method and keep the same room path. Restart the host. Startup creates lyric_jobs and its scheduling triggers automatically. Check Admin counts, play a track with a saved offset and verify the review links. To roll back, stop the host, restore both the previous application and the matching room backup, then restart.
+
 ## 0.19.0 - 2026-12-26
 
 Portable Windows hosts on 0.18.0 with Data beside Runtime can use Admin > GoMusic updates. Check Stable, choose Install and confirm the restart. Keep the drive connected with space for a full backup. For manual upgrades stop the host or service and back up the entire room including hidden files. Extract portable builds into a fresh folder and copy the stopped Data folder beside Runtime. Setup users can rerun Setup. On macOS and Linux use the current install method, restart the service and retain the data path.
