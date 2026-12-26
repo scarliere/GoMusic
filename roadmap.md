@@ -6,6 +6,12 @@ Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening
 
 Agents must read this file before every task and update it before finishing, following [AGENTS.md](AGENTS.md). Use unchecked boxes for remaining work and checked boxes for completed work. Mark active or blocked work in the relevant item and record the reason.
 
+## Release requirements
+
+Every stable and prerelease build must provide signed in-app updates wherever compatible and retain manual upgrades on Windows, macOS and Linux. Follow [the release checklist](release/VERSIONING.md#release-discipline) for testing and documenting exceptions.
+
+- [ ] Before the next release, check application-only update eligibility for installed environments on all three platforms and verify the Windows portable update. Record any manual-only cases and their reasons. Version 0.20.0 shipped only the Windows portable in-app package.
+
 ## Priorities
 
 | Order | Focus | Outcome |
@@ -228,6 +234,8 @@ Implemented and tested locally. Online matching and live device verification rem
 - [x] Show progress and separate pending, covered, missing and delayed counts in host Admin.
 
 ## Work log
+
+- **2026-12-26** - Added the standing in-app and manual upgrade requirements to the release checklist. Checked the current updater formats and roadmap link. Documentation only. No runtime changes or release. Platform eligibility remains to be verified for each build.
 
 - **2026-12-26** - Removed direct production Mac deployment from the release workflow at the owner's request. Checked the updater and 0.20.0 assets. Only Windows portable has a signed in-app package for this release. No host changes or runtime tests. Native macOS verification remains open.
 
