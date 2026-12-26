@@ -229,7 +229,9 @@ Implemented and tested locally. Online matching and live device verification rem
 
 ## Work log
 
-- **2026-12-26** - Published [stable 0.20.0](https://github.com/scarliere/GoMusic/releases/tag/v0.20.0) at 389c3a4 as GitHub Latest. Windows passed 239 tests, 15 subtests, 14 Node simulations and disposable restart/restore. Verified the portable signature, simulated 0.19.0 migration and forced rollback, five uploaded digests, public range downloads and live Stable discovery from 0.19.0. Hosted Windows and Linux passed. macOS queued at publication. Setup installation and physical playback untested. Production Mac upgrade pending host and install path.
+- **2026-12-26** - Removed direct production Mac deployment from the release workflow at the owner's request. Checked the updater and 0.20.0 assets. Only Windows portable has a signed in-app package for this release. No host changes or runtime tests. Native macOS verification remains open.
+
+- **2026-12-26** - Published [stable 0.20.0](https://github.com/scarliere/GoMusic/releases/tag/v0.20.0) at 389c3a4 as GitHub Latest. Windows passed 239 tests, 15 subtests, 14 Node simulations and disposable restart/restore. Verified the portable signature, simulated 0.19.0 migration and forced rollback, five uploaded digests, public range downloads and live Stable discovery from 0.19.0. Hosted Windows and Linux passed. macOS queued at publication. Setup installation and physical playback untested.
 
 - **2026-12-26** - Implemented automatic lyric ranking, persistent backfill, retry policies and Admin review on feature/album-art-providers. Updated the three guides. Windows disposable rooms and mocked providers passed 239 Python tests and 15 subtests including Remembering Sunday, concurrent edits and restart recovery. All 14 Node simulations passed. Admin retains the latest outcome per track. Live provider, browser, native macOS/Linux and multi-device checks remain open. Unreleased.
 
