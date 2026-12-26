@@ -1,4 +1,6 @@
 import sqlite3
+import subprocess
+import sys
 from unittest.mock import patch
 
 import pytest
@@ -117,3 +119,19 @@ def test_stale_reorder_keeps_winning_queue_for_both_clients(room):
         updates = [e["args"][0] for e in client.get_received() if e["name"] == "queue_changed"]
         assert updates == [winner["queue"]]
         client.disconnect()
+
+
+def test_abrupt_exit_discards_only_uncommitted_changes(tmp_path):
+    path = tmp_path / "room.db"
+    Store(path).save_setting("test", "committed")
+    child = """import os, sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+db.execute("UPDATE settings SET value='partial' WHERE key='test'")
+db.execute("INSERT INTO settings VALUES('unfinished', zeroblob(4000000))")
+os._exit(23)"""
+    assert subprocess.run([sys.executable, "-c", child, str(path)], timeout=20).returncode == 23
+    store = Store(path)
+    assert store.setting("test") == "committed"
+    assert store.setting("unfinished") is None
+    with store.connect() as db:
+        assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"

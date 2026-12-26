@@ -50,6 +50,22 @@ class PlaybackTests(unittest.TestCase):
         self.store.delete_track(self.first)
         self.assertIsNone(PlaybackRoom(self.store).player_state["track"])
 
+    def test_guest_loss_and_host_rejoin_are_distinct(self):
+        room = PlaybackRoom(self.store)
+        room.set_preference(True)
+        room.join("host", "1", "Host", True)
+        room.join("phone", "2", "Phone")
+        room.leave("phone", "transport close")
+        self.assertTrue(room.is_master("host"))
+        room.join("phone", "2", "Phone")
+        room.leave("host", "ping timeout")
+        self.assertTrue(room.is_master("phone"))
+        room.join("back", "1", "Host", True)
+        self.assertTrue(room.is_master("back"))
+        events = str(room.diagnostics()["events"])
+        self.assertIn("ping timeout", events)
+        self.assertIn("Preferred host joined", events)
+
     def test_handoff_and_expiry(self):
         room = PlaybackRoom(self.store)
         room.set_preference(True)

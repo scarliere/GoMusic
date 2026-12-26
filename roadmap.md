@@ -236,6 +236,10 @@ Implemented and tested locally. Online matching and live device verification rem
 
 ## Work log
 
+- **2026-12-26** - Preparing 0.21.1 reliability fixes followed by 0.22.0 metadata review, undo, album selection, dismissals and update history. Retain host priority pending live evidence.
+
+- **2026-12-26** - Reviewed post-0.21.0 priorities against VERSIONING.md. Recommended live update and playback checks before selecting the next release number. Planning only. No runtime tests or release.
+
 - **2026-12-26** - Published [0.21.0 stable](https://github.com/scarliere/GoMusic/releases/tag/v0.21.0) at 7830b92 as GitHub Latest. Windows passed 262 tests, 15 subtests, 15 Node simulations and disposable restart/restore. Tested both signed packages with the 0.20.0 updater, simulated downloads, loopback restarts and forced rollback. Verified all ten GitHub digests, public range downloads and live Stable discovery for both formats. Hosted Windows and Linux passed. Hosted macOS pending at publication. No production deployment.
 
 - **2026-12-26** - Added a Home title suggestion pill and a Fix Metadata preview for dash-separated recording versions and unbracketed featured credits before versions. Suggestions preserve names and require Save. Updated the feature and data flow guides. Windows passed 262 Python tests, 15 subtests, 15 Node simulations and diff checks. Released in 0.21.0. Real browser layouts and native macOS/Linux checks remain open.

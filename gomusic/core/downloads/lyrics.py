@@ -181,7 +181,7 @@ class LyricsWorker:
         _, wake, track_id, contact, *search = item
         self.active_generation = self.generation
         try:
-            if contact != self.contact:
+            if not contact or contact != self.contact:
                 return
             if not search:
                 if time.time() >= self.cooldown:

@@ -265,3 +265,19 @@ def test_priority_and_upgrade(room, tmp_path):
     with patch.object(worker, "_request", return_value=[]):
         worker.process_next()
     assert not worker.results(first, key)["pending"]
+
+
+def test_disable_while_selecting_job(room, tmp_path):
+    _, _, store, worker = room
+    worker.configure("test@example.org")
+    (tmp_path / "music" / "test.mp3").touch()
+    key = store.add_track("Song", "Artist", "test.mp3", 180)
+
+    def disable():
+        worker.configure("")
+        return key
+
+    with patch.object(worker, "next_job", side_effect=disable), patch.object(worker, "_request") as request:
+        worker.process_next()
+        request.assert_not_called()
+    assert worker.progress("", False)["jobs"][0]["attempts"] == 0

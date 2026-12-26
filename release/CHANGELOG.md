@@ -2,6 +2,14 @@
 
 All notable GoMusic changes are recorded here. Versions follow [GoMusic's `X.Y.Z` policy](VERSIONING.md).
 
+## [0.21.1] - 2026-12-26
+
+- Prevent a pending lyrics job from sending a lookup when online lyrics are disabled during queue selection.
+- Stop progress polling on expired Admin sessions. Keep the installer disabled until the host signs in again.
+- Backward compatible. No schema changes.
+- Signed Stable updates support Windows Portable with adjacent Data and compatible installed virtual environments on Windows, macOS and Linux. Keep enough free space for a complete room backup.
+- For manual upgrades stop GoMusic and back up the application and room. Windows Setup and fallback storage lack the portable layout. Rerun Setup or extract Portable and retain the existing data path. Source checkouts, installations without a trusted key, and unsupported runtimes require manual installation from the versioned Source archive using the platform guide. Restart and verify Admin, the library and playback. To roll back, stop GoMusic and restore the previous program and matching room backup.
+
 ## [0.21.0] - 2026-12-26
 
 - Review suggested song titles from the song list. Use suggestion fills the Fix Metadata draft. Save applies the change.

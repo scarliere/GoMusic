@@ -61,5 +61,12 @@ async function test(){
   await ctx.softwareUpdates();
   assert.equal(bar.hidden,true);
   assert.match(status.textContent,/Updated to GoMusic/);
+  let authenticated=true;
+  ctx.showAdmin=value=>authenticated=value;
+  ctx.fetch=async()=>({ok:false,status:401,json:async()=>({error:'Sign in'})});
+  await ctx.softwareUpdates();
+  assert.equal(authenticated,false);
+  assert.equal(bar.hidden,true);
+  assert.equal(nodes['#release-install'].disabled,true);
 }
 test().catch(error=>{console.error(error);process.exitCode=1});

@@ -257,6 +257,7 @@ async function softwareUpdates(manual=false){
       }catch(error){
         stopReleasePolling();
         $('#release-progress').hidden=true;
+        if(error.status===401){showAdmin(false);return}
         if($('#controls').hidden)return;
         status.textContent=error.message;
         later.hidden=notes.hidden=false;
@@ -267,7 +268,12 @@ async function softwareUpdates(manual=false){
     releaseTimer=setTimeout(()=>softwareUpdates(),result.checking?2000:60000);
   }catch(error){
     if(request!==releaseRequest)return;
-    if(installing || (restartTarget && Date.now()-restartStarted<120000 && error.status!==401)){
+    if(error.status===401){
+      $('#release-progress').hidden=true;
+      showAdmin(false);
+      return;
+    }
+    if(installing || (restartTarget && Date.now()-restartStarted<120000)){
       showUpdateProgress({stage:installing?'Waiting for download status':'Waiting for GoMusic to restart'});
       releaseTimer=setTimeout(()=>softwareUpdates(),2000);
       return;
