@@ -237,7 +237,7 @@ Implemented and tested locally. Online matching and live device verification rem
 
 ## Work log
 
-- **2026-12-27** - Preparing 0.24.0 with Admin-tagged local lyric timing, idle artwork scheduling and descender fixes. Windows CPU stable-ts smoke with synthetic MP3s produced a reviewable spoken result and rejected an incomplete mixed result. Headless Edge tested Admin tagging with simulated responses. Human singing, physical TV, live rooms and native Mac/Linux alignment remain open.
+- **2026-12-27** - Published 0.24.0 as GitHub Latest with Admin-tagged local lyric timing, idle artwork scheduling and descender fixes. Windows passed 269 tests, 15 subtests, 15 Node simulations and isolated room restart checks. Both signed updates from 0.23.0 passed simulated download, upgrade and forced rollback. Verified live Stable discovery for both formats and ten public asset digests and range reads. Hosted Linux passed, Windows in progress and macOS queued at publication. Windows CPU stable-ts smoke in development and Portable with synthetic MP3s produced a reviewable spoken result and rejected an incomplete mixed result. Headless Edge tested Admin tagging with simulated responses. Human singing, physical TV, live rooms and native Mac/Linux alignment remain open.
 
 - **2026-12-27** - [Benchmarked stable-ts and lyric-align](docs/LYRICS-BENCHMARK.md) on three related synthetic English clips using Windows CPU and identical base.en weights. Mixed clip within 250 ms scored 6/12 and 1/12 respectively. Neither is ready for automatic replacement. Human singing, native Mac/Linux performance and playback load remain untested. No runtime changes.
 
