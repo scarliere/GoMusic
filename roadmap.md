@@ -1,6 +1,6 @@
 # GoMusic roadmap
 
-**Stable** 0.21.1 · **Next priority** [Artwork and lyrics](#next-session) · **Last updated** 2026-12-26
+**Stable** 0.22.0 · **Next priority** [Artwork and lyrics](#next-session) · **Last updated** 2026-12-26
 
 Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
 
@@ -10,7 +10,7 @@ Agents must read this file before every task and update it before finishing, fol
 
 Every stable and prerelease build must provide signed in-app updates wherever compatible and retain manual upgrades on Windows, macOS and Linux. Follow [the release checklist](release/VERSIONING.md#release-discipline) for testing and documenting exceptions.
 
-- [x] Published 0.21.0 with signed updates for Windows Portable and installed virtual environments on Windows, macOS and Linux. No dependency or launcher changes. Setup, fallback storage, source checkouts and hosts without trusted signing or restart support retain manual upgrades as described in the changelog.
+- [x] Published 0.21.0, 0.21.1 and 0.22.0 with signed updates for Windows Portable and installed virtual environments on Windows, macOS and Linux. No dependency or launcher changes. Setup, fallback storage, source checkouts and hosts without trusted signing or restart support retain manual upgrades as described in the changelog.
 - [ ] Verify application-only installation and rollback on native macOS and Linux. Check Windows Setup, real browser progress and reconnection on a subsequent update from 0.21.0.
 
 ## Priorities
@@ -179,6 +179,7 @@ Designed for a host connected to a TV or shared monitor, including the Mac mini.
 | Good to have | Live synchronized LRC lyrics, host timing review, alternative matches and background LRCLIB lookup | Implemented on develop. Further work and live checks are optional and do not block releases. |
 | 0.17.0 | Listening statistics for songs, artists, weekly requests and active requesters. Separate Auto DJ counts. | Implemented on develop using display names. Passive listeners are not recorded. |
 | 0.19.0 | Advanced library management. Indexed library health, reversible duplicate reviews, multi-song queue and playlist actions, host bulk editing, identification and confirmed removal. | Implemented on develop. Native Mac/Linux checks pending. |
+| 0.22.0 | Metadata review, one-step undo per song, manual album selection, naming dismissals and update history. | Released. Earlier updaters did not record rollback paths. |
 | 1.0.0 | Stability and production readiness, including recovery, upgrades, rollback and multi-device regression testing | Planned |
 
 ## Product decisions to preserve
@@ -236,9 +237,9 @@ Implemented and tested locally. Online matching and live device verification rem
 
 ## Work log
 
-- **2026-12-26** - 0.22.0 review and update history implemented. Headless Edge verified filtering, artist preview, dismiss and restore, mocked album selection and undo. Windows passed 267 tests, 15 subtests, 15 Node simulations, and disposable restart and restore. Signed upgrades and publication in progress.
+- **2026-12-26** - 0.22.0 review and update history implemented. Headless Edge verified filtering, artist preview, dismiss and restore, mocked album selection and undo. Windows passed 267 tests, 15 subtests, 15 Node simulations, and disposable restart and restore. Published [stable 0.22.0](https://github.com/scarliere/GoMusic/releases/tag/v0.22.0) at f7e1ac8 as Latest. Both signed formats passed simulated upgrades from 0.21.0 and 0.21.1, loopback restart, SQLite integrity, forced rollback and 0.22.0 backup detection on Windows. Verified all ten uploaded hashes, public range downloads and live Stable discovery. Live Deezer and iTunes metadata matched track #33. Hosted Linux passed. Hosted Windows running and macOS queued at publication. Native Mac/Linux upgrades, Windows Setup, live browser reconnection and physical playback remain open.
 
-- **2026-12-26** - Published stable 0.21.1 at 0f11f8e. Fixed disabled lyric job selection and expired Admin progress polling. Windows passed 265 tests, 15 subtests, 15 Node simulations and headless Edge bar rendering. Verified sudden SQLite exit, simulated preferred host reconnection, artwork and lyric fixtures, both signed upgrades, forced rollbacks, ten public asset checks and Stable discovery. Live Mac handoffs, native upgrades and provider quality remain open. Host priority unchanged. Preparing 0.22.0.
+- **2026-12-26** - Published stable 0.21.1 at 0f11f8e. Fixed disabled lyric job selection and expired Admin progress polling. Windows passed 265 tests, 15 subtests, 15 Node simulations and headless Edge bar rendering. Verified sudden SQLite exit, simulated preferred host reconnection, artwork and lyric fixtures, both signed upgrades, forced rollbacks, ten public asset checks and Stable discovery. Live Mac handoffs, native upgrades and provider quality remain open. Host priority unchanged. Hosted Windows and Linux passed. Hosted macOS queued at last check.
 
 - **2026-12-26** - Reviewed post-0.21.0 priorities against VERSIONING.md. Recommended live update and playback checks before selecting the next release number. Planning only. No runtime tests or release.
 
