@@ -47,7 +47,11 @@ async function check(){
 }
 async function guestCheck(){
   const events={};
-  const guestSocket={...socket,on(event,listener){(events[event]??=[]).push(listener)}};
+  let reply;
+  const guestSocket={...socket,emit(event,callback){
+    assert.equal(event,'display_qr');
+    reply=callback;
+  },on(event,listener){(events[event]??=[]).push(listener)}};
   const emit=(event,data)=>events[event].forEach(listener=>listener(data));
   const button=nodes['#open-display'];
   button.hidden=true;
@@ -65,10 +69,16 @@ async function guestCheck(){
     assert.equal(button.hidden,false);
     await button.onclick();
     assert.equal(nodes['#display'].open,true);
-    assert.equal(nodes['#display-qr'],undefined);
+    reply('data:image/png;base64,test');
+    nodes['#display-qr'].onload();
+    assert.equal(nodes['#display-invite'].hidden,false);
+    emit('room_name','New room');
+    assert.equal(nodes['#display-invite'].hidden,true);
     assert.ok(classes.has('display-open'));
     emit(loss,{is_master:false});
     assert.ok(!classes.has('display-open'));
+    reply('stale');
+    assert.equal(nodes['#display-qr'].src,undefined);
     assert.equal(button.hidden,true);
     assert.equal(nodes['#display'].open,false);
   }

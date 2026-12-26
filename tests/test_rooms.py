@@ -1,3 +1,4 @@
+import base64
 import errno
 from unittest.mock import Mock, patch
 
@@ -87,11 +88,32 @@ def test_room_gate_and_rotation(tmp_path):
     assert guest.get("/api/display/qr").status_code == 403
     html = guest.get("/").data
     assert b'id="open-display" type="button" aria-haspopup="dialog" hidden' in html
-    assert b'id="display-qr"' not in html
+    assert b'id="display-invite" hidden' in html
+    assert b'id="display-qr" alt="Scan to join this room">' in html
     assert guest.get("/api/queue").status_code == 200
     assert guest.get(path).status_code == 403
     live = sockets.test_client(app, flask_test_client=guest)
     assert live.is_connected()
+    live.emit("join_player", {"name": "TV", "device_id": "tv"}, callback=True)
+    def invite():
+        return live.emit("display_qr", callback=True)
+    assert invite() is False
+    player = "/api/admin/player"
+    sid = admin.get(player).json["devices"][0]["sid"]
+    assert admin.post(player, headers=headers, json={"sid": sid}).status_code == 200
+    assert invite() == "data:image/png;base64," + base64.b64encode(admin.get(path+"/qr/0").data).decode()
+    assert guest.get("/api/display/qr").status_code == 403
+    assert save(qr_enabled=False).status_code == 200
+    assert invite() is False
+    assert save(qr_enabled=True).status_code == 200
+    assert invite()
+    other = sockets.test_client(app, flask_test_client=guest)
+    other.emit("join_player", {"name": "Phone", "device_id": "phone"}, callback=True)
+    target = next(d for d in admin.get(player).json["devices"] if d["name"] == "Phone")
+    assert admin.post(player, headers=headers, json={"sid": target["sid"]}).status_code == 200
+    assert invite() is False
+    other.disconnect()
+    assert invite() is False
     assert save(name="Accounts").json["protected"]
     assert live.is_connected()
     assert b"Accounts" in guest.get("/").data
@@ -115,7 +137,8 @@ def test_room_gate_and_rotation(tmp_path):
     assert guest.get("/api/display/qr").status_code == 403
     html = guest.get("/").data
     assert b'id="open-display" type="button" aria-haspopup="dialog" hidden' in html
-    assert b'id="display-qr"' not in html
+    assert b'id="display-invite" hidden' in html
+    assert b'id="display-qr" alt="Scan to join this room">' in html
     assert guest.get("/api/queue").status_code == 200
 
 

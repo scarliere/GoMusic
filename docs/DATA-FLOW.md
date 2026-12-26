@@ -18,7 +18,7 @@ For a new room, the loopback player receives a setup token and a password form. 
 
 ## Fullscreen display
 
-The host always has Fullscreen. Admin promotion sets assigned_playback in playback_ownership for the selected socket only. Its button appears without a reload. Handoff or disconnect closes the guest display and hides the button. Automatic succession grants no fullscreen access. Guest displays omit the invitation and never request its QR code.
+The host always has Fullscreen. Admin promotion sets assigned_playback in playback_ownership for the selected socket only. Its button appears without a reload. Handoff or disconnect closes the guest display and hides the button. Automatic succession grants no fullscreen access. The assigned display requests the join QR with a display_qr Socket.IO acknowledgement on open and room settings changes. The server checks the requesting socket against the current manual assignment and returns a PNG data URL or false when unavailable or unauthorized. The display discards stale replies.
 
 The Fullscreen button opens `_display.html` inside the existing player. The display reads the current track, the first three queue entries, Auto DJ, prayer countdown and progress using the player timer. It does not register a device, send ownership commands or reconnect Bluetooth. Escape or Exit fullscreen closes it. A viewport-sized dialog works when native fullscreen is unavailable.
 

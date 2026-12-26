@@ -196,7 +196,7 @@ def create_app(data_dir: Path | None = None, testing: bool = False, *,
     portable = root / ".admin"
     password_hash = portable.read_text(encoding="ascii").strip() if portable.is_file() else ADMIN_PASSWORD_HASH
     require_host_admin, admin_setup = register_admin_session(app, request_is_host, password_hash, store)
-    forget_guest = register_room(app, socketio, store, request_is_host, require_host_admin, urls)
+    forget_guest = register_room(app, socketio, store, request_is_host, require_host_admin, urls, playback_room)
     app.config["GUEST_URLS"] = urls
     setup_token, finish_audio_setup = register_audio(
         app, store, bluetooth_manager, request_is_host, require_host_admin

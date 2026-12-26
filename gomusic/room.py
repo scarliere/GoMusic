@@ -1,4 +1,5 @@
 """Room identity, host invitations and optional guest access."""
+import base64
 import io
 import ipaddress
 import json
@@ -30,7 +31,7 @@ def invitations(host, port, addresses):
     return urls
 
 
-def register_room(app, socketio, store, is_host, require_admin, urls):
+def register_room(app, socketio, store, is_host, require_admin, urls, playback_room):
     room = json.loads(store.setting("room.config", '{"name":"GoMusic"}'))
     prayer = app.extensions["prayer_scheduler"]
     app.jinja_env.globals["prayer_active"] = lambda: prayer.active
@@ -136,6 +137,15 @@ def register_room(app, socketio, store, is_host, require_admin, urls):
         return jsonify(name=room["name"], protected=bool(room.get("hash")),
                        qr_enabled=room.get("qr_enabled", False), prayer_active=prayer.active, urls=urls)
 
+    @socketio.on("display_qr")
+    def assigned_display_qr():
+        if not room.get("qr_enabled") or not urls:
+            return False
+        status = dict(playback_room.statuses()).get(request.sid)
+        if not status or not status["assigned_playback"]:
+            return False
+        return "data:image/png;base64," + base64.b64encode(qr_png(0).getvalue()).decode("ascii")
+
     @app.get("/api/display/qr")
     def display_qr():
         if not is_host():
@@ -149,13 +159,16 @@ def register_room(app, socketio, store, is_host, require_admin, urls):
         require_admin()
         return qr_image(index)
 
-    def qr_image(index):
-        if not room.get("qr_enabled") or index >= len(urls):
-            abort(404)
+    def qr_png(index):
         image = io.BytesIO()
         qrcode.make(urls[index]).save(image, format="PNG")
         image.seek(0)
-        response = send_file(image, mimetype="image/png")
+        return image
+
+    def qr_image(index):
+        if not room.get("qr_enabled") or index >= len(urls):
+            abort(404)
+        response = send_file(qr_png(index), mimetype="image/png")
         response.cache_control.no_store = True
         return response
 

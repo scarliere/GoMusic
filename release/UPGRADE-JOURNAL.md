@@ -2,6 +2,10 @@
 
 This is the narrative record of how GoMusic evolves. The changelog answers *what shipped*; this journal records *why it changed, how compatibility was protected, and what operators should observe after upgrading*.
 
+## 0.23.0 - 2026-12-26
+
+A TV assigned playback can now invite listeners while the host runs elsewhere. The server checks the current assignment on the playback connection before sending the QR. The host HTTP route stays restricted and automatic succession grants no QR access. The existing Admin toggle controls both displays. After restart, reload the TV browser and check the invitation before and after handoff. No room migration is needed. For rollback stop GoMusic and restore 0.22.1 with its room backup.
+
 ## 0.22.1 - 2026-12-26
 
 Some TV browsers showed the regular controls through Fullscreen. The player now explicitly hides surrounding controls while the dialog is open. Playback ownership and storage are unchanged. Restart and refresh connected browsers, then check entry and exit. The 0.22.0 upgrade and rollback procedures still apply.

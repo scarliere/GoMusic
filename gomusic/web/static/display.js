@@ -32,15 +32,25 @@ function renderDisplay(){
     }));
   }
 }
+let inviteRequest=0;
 function refreshDisplayInvite(){
-  if(!hostDisplay)return;
+  const request=++inviteRequest;
+  const qr=$('#display-qr');
   $('#display-invite').hidden=true;
-  if(displayPanel.open&&socket.connected)$('#display-qr').src='/api/display/qr?t='+Date.now();
-  else $('#display-qr').removeAttribute('src');
+  qr.removeAttribute('src');
+  if(!displayPanel.open||!socket.connected||displayButton.hidden)return;
+  if(hostDisplay){
+    qr.src='/api/display/qr?t='+Date.now();
+  }else{
+    socket.emit('display_qr',src=>{
+      if(src&&request===inviteRequest)qr.src=src;
+    });
+  }
 }
-if(hostDisplay){
-  $('#display-qr').onload=()=>{$('#display-invite').hidden=!displayPanel.open};
-}else{
+$('#display-qr').onload=()=>{
+  $('#display-invite').hidden=!displayPanel.open||!socket.connected||displayButton.hidden;
+};
+if(!hostDisplay){
   const setAssigned=assigned=>{
     displayButton.hidden=!assigned;
     if(!assigned&&displayPanel.open)displayPanel.close();

@@ -1,6 +1,6 @@
 # GoMusic roadmap
 
-**Stable** 0.22.1 · **Next priority** [Artwork and lyrics](#next-session) · **Last updated** 2026-12-26
+**Stable** 0.23.0 · **Next priority** [Artwork and lyrics](#next-session) · **Last updated** 2026-12-26
 
 Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
 
@@ -153,7 +153,7 @@ The December 2026 graph showed 127 links for [create_app](gomusic/app.py), inclu
 
 ## Fullscreen Now Playing display
 
-Designed for a host connected to a TV or shared monitor, including the Mac mini. The host and the browser manually assigned playback by Admin can open Fullscreen. Only the host displays the invitation. The QR uses the first available LAN invitation.
+Designed for a host connected to a TV or shared monitor, including the Mac mini. The host and the browser manually assigned playback by Admin can open Fullscreen. Both displays can show the invitation when enabled in Admin. The QR uses the first available LAN invitation.
 
 - [x] Show large cover art, song title, artist and playback progress.
 - [x] Show upcoming songs and whether Auto DJ is enabled.
@@ -236,6 +236,8 @@ Implemented and tested locally. Online matching and live device verification rem
 - [x] Show progress and separate pending, covered, missing and delayed counts in host Admin.
 
 ## Work log
+
+- **2026-12-26** - Enabled the Admin-controlled LAN join QR on manually assigned fullscreen players via Socket.IO. Host HTTP access remains restricted. Windows passed 26 targeted tests, 4 subtests and 15 Node simulations covering assignment, toggle, handoff, stale replies and disconnect. Physical TV scanning, multi-device use and native macOS/Linux checks remain open. Preparing 0.23.0 stable.
 
 - **2026-12-26** - Fixed reported Samsung TV fullscreen overlap in development by hiding the normal player behind the viewport-sized dialog. All 15 Node simulations passed, including exit, handoff and disconnect. Windows headless Edge verified viewport coverage and normal UI restoration with native fullscreen disabled in a test fixture. Physical Samsung TV, native fullscreen, macOS and Linux checks remain open. Published 0.22.1 as GitHub Latest. Passed 267 Windows tests, 15 subtests and room restart checks. Both signed upgrades from 0.22.0 passed simulated download, restart and forced rollback. Verified live Stable discovery for both formats, ten asset digests and public range reads. Hosted Linux passed, Windows and macOS pending at publication.
 
