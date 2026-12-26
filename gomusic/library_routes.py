@@ -1,20 +1,24 @@
 """Library and media routes with room-local metadata handling."""
 
+import json
 import threading
 import uuid
 from pathlib import Path
 
+import requests
+from itsdangerous import BadData, URLSafeTimedSerializer
 from flask import abort, jsonify, render_template, request, send_from_directory
 
-from gomusic.core.library.artist_cache import catalog_video_match, resolve_artist, resolve_title_from_cache
+from gomusic.core.library.artist_cache import catalog_video_match, normalize, resolve_artist, resolve_title_from_cache
 from gomusic.core.library.albums import album_tags
-from gomusic.core.library.artwork import suggested_title
+from gomusic.core.library.artwork import catalog_candidates, suggested_title, PROVIDERS
 from gomusic.core.library.files import file_key, inspect_mp3, safe_filename
 from gomusic.core.library.resolver import resolve as resolve_metadata, write_tags
 
 
 def register_library(app, socketio, store, music_dir, playback_room, artwork, access, request_is_host):
     """Return the metadata callbacks used by downloads and playback."""
+    choices = URLSafeTimedSerializer(app.secret_key, salt="metadata-review")
     pending_tag_writes: dict[str, tuple[str, str]] = {}
     pending_tag_lock = threading.Lock()
 
@@ -46,6 +50,10 @@ def register_library(app, socketio, store, music_dir, playback_room, artwork, ac
         if not store.update_metadata(track["id"], final_title, final_artist, final_source, final_confidence,
                                      cached_artist.id, expected=track, album=album, album_artist=album_artist):
             return False
+        sync_tags(track, final_title, final_artist)
+        return True
+
+    def sync_tags(track, final_title, final_artist):
         current_state = playback_room.player_state or {}
         current_track = current_state.get("track") or {}
         if current_track.get("filename") == track["filename"]:
@@ -53,7 +61,6 @@ def register_library(app, socketio, store, music_dir, playback_room, artwork, ac
                 pending_tag_writes[track["filename"]] = (final_title, final_artist)
         else:
             save_tags(track["filename"], final_title, final_artist)
-        return True
 
     def resolve_track(track: dict) -> bool:
         path = music_dir / track["filename"]
@@ -67,10 +74,35 @@ def register_library(app, socketio, store, music_dir, playback_room, artwork, ac
         return save_metadata(track, resolution.title, resolution.artist, resolution.source, resolution.confidence,
                              album=resolution.album or None, album_artist=resolution.album_artist)
 
-    def with_suggestions(rows):
+    def identity(track):
+        return [track[k] for k in ("id", "title", "artist", "album", "album_artist", "duration", "filename")]
+
+    def with_suggestions(rows, reviews=None, aliases=None):
+        editor = reviews is not None
+        if not editor:
+            reviews = store.metadata_reviews(dismissals_only=True)
         for row in rows:
-            if title := suggested_title(row["title"]):
+            saved = reviews.get(row["id"], {})
+            dismissed = saved.get("dismissed") == json.dumps([row["title"], row["artist"]])
+            if not dismissed and (title := suggested_title(row["title"])):
                 row["suggested_title"] = title
+            if editor:
+                row["dismissed"] = dismissed
+                canonical = aliases.get(normalize(row["artist"]))
+                if not dismissed and canonical and canonical != row["artist"] and row["artist"] != "Unknown artist":
+                    row["suggested_artist"] = canonical
+                row["manual_album"] = saved.get("manual_album")
+                row["revision"] = choices.dumps(identity(row))
+                if saved.get("previous"):
+                    snapshot = json.loads(saved["previous"])
+                    count = 4 if snapshot["changed_album"] else 2
+                    if snapshot["after"][:count] == identity(row)[1:1+count]:
+                        row["previous"] = snapshot["before"][:count]
+                row["issues"] = [name for name, flag in (
+                    ("title", row.get("suggested_title")),
+                    ("artist", row.get("suggested_artist") or row["artist"] == "Unknown artist" or row["metadata_confidence"] < .75),
+                    ("album", not row["album"]), ("duration", row["catalog_duration"]),
+                ) if flag]
         return rows
 
     @app.get("/library/edit")
@@ -78,9 +110,75 @@ def register_library(app, socketio, store, music_dir, playback_room, artwork, ac
         unresolved = store.needs_review()
         unresolved_ids = {track["id"] for track in unresolved}
         resolved = [track for track in store.tracks() if track["id"] not in unresolved_ids]
-        return render_template("edit_library.html", unresolved=with_suggestions(unresolved),
-                               resolved=with_suggestions(resolved),
+        reviews = store.metadata_reviews()
+        aliases = store.artist_suggestions()
+        return render_template("edit_library.html", unresolved=with_suggestions(unresolved, reviews, aliases),
+                               resolved=with_suggestions(resolved, reviews, aliases), online=artwork.online,
                                show_admin=request_is_host())
+
+    @app.post("/api/tracks/<int:track_id>/review")
+    @access.uses_downloader
+    def review_track(track_id):
+        if not request_is_host() or request.headers.get("X-GoMusic-Metadata") != "1":
+            abort(403)
+        track = store.track(track_id)
+        if not track:
+            abort(404)
+        body = request.get_json()
+        if not isinstance(body, dict) or not isinstance(body.get("revision"), str):
+            abort(400)
+        action = body.get("action")
+        try:
+            if choices.loads(body["revision"]) != identity(track):
+                return jsonify(error="Metadata changed. Refresh the page."), 409
+            if action == "choose":
+                if not isinstance(body.get("token"), str) or len(body["token"]) > 16384:
+                    abort(400)
+                selected = choices.loads(body["token"], max_age=1800)
+                if len(selected) != 3 or selected[0] != identity(track):
+                    return jsonify(error="Search for albums again."), 409
+        except BadData:
+            return jsonify(error="Review expired. Refresh and try again."), 409
+        if action == "albums":
+            if not artwork.online:
+                return jsonify(error="Online artwork is disabled."), 409
+            results, failed = {}, []
+            for provider in ("deezer", "itunes"):
+                try:
+                    matches = catalog_candidates(dict(track, album="", album_artist=""), provider, review=True)
+                except (requests.RequestException, ValueError, TypeError):
+                    failed.append(PROVIDERS[provider])
+                    continue
+                for name, credit, *_ in matches:
+                    if len(name) <= 300 and len(credit) <= 300:
+                        results.setdefault((name.casefold(), credit.casefold()), dict(
+                            name=name, artist=credit, provider=PROVIDERS[provider],
+                            token=choices.dumps([identity(track), name, credit])))
+            return jsonify(albums=list(results.values()), failed=failed)
+        if action in ("dismiss", "restore"):
+            ok = store.dismiss_suggestions(track_id, track["title"], track["artist"], action == "dismiss")
+        elif action == "choose":
+            ok = store.update_metadata(track_id, track["title"], track["artist"], track["metadata_source"],
+                                       track["metadata_confidence"], track["artist_cache_id"], expected=track,
+                                       album=selected[1], album_artist=selected[2], choose_album=True)
+        elif action == "undo":
+            previous = store.previous_metadata(track_id)
+            if not previous:
+                return jsonify(error="No edit to undo."), 409
+            snapshot = json.loads(previous)
+            before = snapshot["before"]
+            if before[:4 if snapshot["changed_album"] else 2] != body.get("before"):
+                return jsonify(error="The previous edit changed. Refresh the page."), 409
+            ok = store.update_metadata(track_id, *before[:2], *before[4:7], expected=track, undo=previous)
+            if ok and before[:2] != [track["title"], track["artist"]]:
+                sync_tags(track, *before[:2])
+        else:
+            abort(400)
+        if not ok:
+            return jsonify(error="Metadata changed. Refresh and try again."), 409
+        artwork.wake.set()
+        socketio.emit("library_changed")
+        return "", 204
 
     @app.get("/api/tracks")
     def tracks():

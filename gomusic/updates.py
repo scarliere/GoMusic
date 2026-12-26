@@ -65,6 +65,29 @@ def register_updates(app, store, require_admin, root, port, restarting, access, 
                 and package == runtime / "Lib/site-packages/gomusic")
     installed = package.parent.name == "site-packages" and sys.prefix != sys.base_prefix
 
+    with store.connect() as db:
+        db.execute("""INSERT INTO update_history(version,started) SELECT ?,?
+                      WHERE (SELECT version FROM update_history ORDER BY id DESC LIMIT 1) IS NOT ?""",
+                   (__version__, int(time.time()), __version__))
+
+    @app.get("/api/admin/updates/history")
+    def update_history():
+        require_admin()
+        with store.connect() as db:
+            entries = db.execute("SELECT * FROM update_history ORDER BY id DESC LIMIT 50").fetchall()
+        result = []
+        for entry in entries:
+            available = False
+            if (re.fullmatch(r"\.gomusic-backup-[\w-]+", entry["backup"] or "")
+                    and re.fullmatch(r"\.gomusic-update-[\w-]+", entry["previous"] or "")):
+                backup = root.parent / entry["backup"] / "room"
+                old = (runtime if portable else package).parent / entry["previous"] / "stage" / "previous"
+                program = old / ("Runtime/python.exe" if portable else "__init__.py")
+                available = (backup / "gomusic.db").is_file() and program.is_file()
+            result.append(dict(version=entry["version"], started=entry["started"], rollback=available,
+                               tracked=bool(entry["backup"])))
+        return jsonify(result), 200, {"Cache-Control": "no-store"}
+
     def check():
         try:
             state.update(release=latest(channel, portable), error="", checked=int(time.time()))

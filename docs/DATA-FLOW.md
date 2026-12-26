@@ -62,6 +62,10 @@ The existing player animation loop calls `syncLyrics`. A track change aborts the
 
 Expanding the statistics panel in History requests `GET /history?stats=1&period=week` or the selected period. The HTML fragment uses confirmed history, independent of pagination. Request charts exclude Auto DJ and uncredited playback. Weeks start Monday in Brunei. Display names indicate request activity only.
 
+## Metadata review
+
+Fix Metadata filters the rendered library locally by title suggestion, artist confidence or cached alias, missing album and duration mismatch. Host POST `/api/tracks/<id>/review` needs `X-GoMusic-Metadata: 1` and the displayed revision. Actions are `dismiss`, `restore`, `undo`, `albums` and `choose`. Online album searches reuse provider limits and recording checks. A 30-minute signed choice binds the selected artist and album to that track snapshot. Stale choices return 409. Successful writes emit `library_changed`. Undo restores only the most recent edit and keeps albums discovered later when the edit affected only title and artist.
+
 ## Library and playlist updates
 
 - **Library availability** — After a complete scan, search, artwork scheduling, Auto DJ and the visible queue skip missing tracks. Startup and post-download scans refresh imported titles and artists on inspected files. The next library response includes these edits. A download rescan broadcasts `queue_changed`. Uploading a file that restores a queued track also refreshes the queue. The playlist editor retains missing members and marks them unavailable. Queueing a playlist skips them. Restart recovery uses the saved track ID to follow a matched move.
@@ -74,7 +78,7 @@ Expanding the statistics panel in History requests `GET /history?stats=1&period=
 
 ## Application release checks
 
-The host checks the latest 100 public GitHub releases at startup and daily. Host Admin reads cached status at `GET /api/admin/updates`. A CSRF-protected POST with `channel` set to `stable` or `beta` saves the channel and checks now. Only validated version tags form links. Notes render as text. On Socket.IO reconnect, player pages compare `GET /api/version` to their rendered version and reload on change.
+The host checks the latest 100 public GitHub releases at startup and daily. Host Admin reads the last 50 recorded starts and current rollback file availability at `GET /api/admin/updates/history` without exposing paths. Host Admin reads cached status at `GET /api/admin/updates`. A CSRF-protected POST with `channel` set to `stable` or `beta` saves the channel and checks now. Only validated version tags form links. Notes render as text. On Socket.IO reconnect, player pages compare `GET /api/version` to their rendered version and reload on change.
 
 `POST /api/admin/updates/install` requires host Admin, CSRF, a compatible signed release, matching version and explicit playback interruption consent. During installation Admin polls the same authenticated GET every 750 ms. Its uncached `progress` field is null when idle or contains `stage`, `received` and `total` in bytes. A zero total means the size is unknown. Percentages cover the archive download only. An expired Admin session stops progress polling and returns to sign-in. After HTTP 202 Admin waits for restart and checks the installed version against the requested release. Downloads and searches block restart. The status field `portable` identifies the adjacent-Data Windows layout. It requires the versioned Windows x64 portable ZIP, checksum and signature from GitHub. Verification and extraction precede shutdown. The helper restarts on the same port in local or LAN mode and checks /api/version on loopback.
 

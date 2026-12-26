@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const clicks=[];
 const document={
-  querySelector:()=>({querySelector:()=>({}),querySelectorAll:()=>[]}),
+  querySelectorAll:()=>[],querySelector:()=>({value:"",querySelector:()=>({}),querySelectorAll:()=>[]}),
   addEventListener:(name,handler)=>{if(name==='click')clicks.push(handler)}
 };
 let allow=false,focused=false;

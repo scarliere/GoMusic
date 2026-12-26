@@ -31,6 +31,10 @@ Paths below start at [gomusic](../gomusic/). Handler names refer to [app.py](../
 | Configure prayer pauses | `prayer_settings.js`, `app.js` → `update_prayer_settings` in [prayer_routes.py](../gomusic/prayer_routes.py), `core/playback/prayer.py`, `PlaybackRoom.start_prayer_lock`. | `test_prayer_routes.py` covers validation, broadcasts and offline refresh. `test_playback.py` checks that a handoff during prayer preserves manual pause. On Windows, macOS and Linux run `node tests/browser/prayer_lock.js` to check playback controls, removal of 30-second polling and cancellation of scheduled refreshes. |
 | Select speakers or reconnect Bluetooth | `host_audio.js`, `output.js` → `host_audio.py`, `reconnect_bluetooth`. Keep Bluetooth reconnection manual. | `test_host_audio.py`, `test_rooms.py`, `browser/output.js` |
 
+## Metadata review and update history
+
+On Windows, macOS and Linux use a disposable room on loopback port 5556. In Fix Metadata, filter both sections, preview an artist alias, dismiss or restore a suggestion, choose an album and undo the last edit. Verify persistence after restart and a full rescan. In Admin > GoMusic updates open Update history to check dates and rollback files. Manual recovery still requires a matching room backup and prior program. Run `python -m pytest tests/test_library_routes.py tests/test_albums.py tests/test_updates.py` and `node tests/browser/updates.js`. Catalog responses and backup fixtures are simulated.
+
 ## Verify a change
 
 The [CI matrix](../.github/workflows/platforms.yml) installs the base package with development tools and runs Python and Node checks on Windows, macOS and Linux. For each native host, use a fresh disposable room, complete setup through localhost, verify login after restart, play a local MP3 with an LRC file, pause and seek, and inspect History counts. Test downloads separately with the optional packages and an authorized source. Stop, update and restart the login service, check logs and verify that removing it keeps the room. CI simulations do not exercise a physical speaker or a login session.

@@ -859,6 +859,7 @@ def test_itunes_prefers_standard_without_guessing_an_edition():
     response.json.return_value = {"results": items}
     with patch("requests.get", return_value=response), patch("time.sleep"):
         assert [m[0] for m in catalog_candidates(track, "itunes")] == ["Album"]
+        assert len(catalog_candidates(track, "itunes", review=True)) == 3
         items.pop()
         assert catalog_candidates(track, "itunes") == []
 

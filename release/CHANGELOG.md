@@ -2,6 +2,15 @@
 
 All notable GoMusic changes are recorded here. Versions follow [GoMusic's `X.Y.Z` policy](VERSIONING.md).
 
+## [0.22.0] - 2026-12-26
+
+- Search Fix Metadata and filter title suggestions, artist checks, missing albums and duration mismatches. Review locally cached artist names before saving.
+- The host can dismiss or restore naming suggestions, choose a matching Deezer or iTunes album and undo the most recent metadata edit per song. Album choices persist in the room without changing MP3 album tags.
+- Admin now lists version start dates and recorded rollback file availability. Tracking begins on first start of 0.22.0. Earlier updaters do not record backup locations.
+- Backward-compatible startup migration adds metadata_reviews and update_history. Keep a stopped backup. Verify the review filters, saved metadata and history after restart.
+- Signed Stable updates support Windows Portable with adjacent Data and compatible installed virtual environments on Windows, macOS and Linux. Keep enough free space for a complete room backup.
+- For manual upgrades stop GoMusic and back up the application and room. Windows Setup and fallback storage lack the portable layout. Rerun Setup or extract Portable and retain the existing data path. Source checkouts, installations without a trusted key, and unsupported runtimes require manual installation from the versioned Source archive using the platform guide. Restart and verify Admin, the library and playback. To roll back, stop GoMusic and restore the previous program and matching room backup.
+
 ## [0.21.1] - 2026-12-26
 
 - Prevent a pending lyrics job from sending a lookup when online lyrics are disabled during queue selection.

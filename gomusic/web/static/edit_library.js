@@ -16,6 +16,7 @@ async function refreshMetadata(){
     const sections=['#needs-attention','#resolved-library'];
     if(!sections.every(id=>next.querySelector(id)))throw new Error();
     for(const id of sections)document.querySelector(id).replaceWith(next.querySelector(id));
+    filterRows();
   }catch(error){
     if(request!==revision)return;
     status.textContent='Could not refresh metadata. ';
@@ -26,6 +27,57 @@ async function refreshMetadata(){
   }
 }
 addEventListener('gomusic-library',refreshMetadata);
+const kind=document.querySelector('#review-kind'),search=document.querySelector('#review-search');
+function filterRows(){
+  const query=search.value.trim().toLowerCase();
+  let count=0;
+  for(const form of document.querySelectorAll('.edit-row')){
+    const issues=form.dataset.issues;
+    const matches=!kind.value||(kind.value==='any'?!!issues:issues.split(' ').includes(kind.value));
+    form.hidden=!matches||!!query&&![form.elements.namedItem('title').value,form.elements.namedItem('artist').value,
+      form.querySelector('small').textContent].some(value=>value.toLowerCase().includes(query));
+    if(!form.hidden)count++;
+  }
+  document.querySelector('#review-count').textContent=count+' shown';
+}
+kind.onchange=search.oninput=filterRows;
+filterRows();
+async function reviewMetadata(button){
+  const form=button.form,action=button.dataset.review,result=form.querySelector('.review-result');
+  if(editing()){result.textContent='Save or revert drafts before reviewing.';return}
+  const body={action,revision:form.dataset.revision};
+  if(action==='undo'){
+    body.before=JSON.parse(button.dataset.before);
+    if(!confirm('Restore previous metadata?\\n'+body.before.filter(Boolean).join(' / ')))return;
+  }
+  if(action==='choose')body.token=form.querySelector('.album-options').value;
+  pending++;
+  button.disabled=true;
+  result.textContent=action==='albums'?'Looking for matching recordings...':'Saving...';
+  try{
+    const data=await api('/api/tracks/'+form.dataset.id+'/review',{method:'POST',
+      headers:{'Content-Type':'application/json','X-GoMusic-Metadata':'1'},body:JSON.stringify(body)});
+    if(action==='albums'){
+      result.textContent=data.albums.length?'':'No matching albums. ';
+      if(data.failed.length)result.append('Unavailable: '+data.failed.join(', '));
+      if(!data.albums.length)return;
+      const select=document.createElement('select'),apply=document.createElement('button');
+      select.className='album-options';
+      select.setAttribute('aria-label','Matching albums');
+      for(const item of data.albums)select.add(new Option([item.name,item.artist,item.provider].filter(Boolean).join(' / '),item.token));
+      apply.type='button';
+      apply.dataset.review='choose';
+      apply.textContent='Save album';
+      result.append(select,apply);
+      select.focus();
+      return;
+    }
+    toast(({undo:'Previous metadata restored.',choose:'Album saved.',dismiss:'Suggestion dismissed.',restore:'Suggestion restored.'})[action]);
+  }catch(error){result.textContent=error.message;return}
+  finally{button.disabled=false;pending--}
+  refreshMetadata();
+}
+
 async function change(button,action){
   if(button.disabled)return;
   button.disabled=true;
@@ -50,19 +102,22 @@ document.addEventListener('submit',event=>{
     const title=form.elements.namedItem('title'),artist=form.elements.namedItem('artist');
     const values={title:title.value,artist:artist.value};
     await api('/api/tracks/'+form.dataset.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)});
-    if(values.title!==title.defaultValue)form.querySelector('.title-advice')?.remove();
+    if(values.title!==title.defaultValue)form.querySelector('.use-title')?.closest('.title-advice').remove();
+    if(values.artist!==artist.defaultValue)form.querySelector('.use-artist')?.closest('.title-advice').remove();
     title.defaultValue=values.title;
     artist.defaultValue=values.artist;
     status.textContent='Metadata saved.';
   });
 });
 document.addEventListener('click',event=>{
-  if(event.target.matches('.use-title')){
-    const title=event.target.form.elements.namedItem('title');
+  if(event.target.matches('[data-review]'))return reviewMetadata(event.target);
+  if(event.target.matches('.use-title')||event.target.matches('.use-artist')){
+    const field=event.target.matches('.use-title')?'title':'artist';
+    const input=event.target.form.elements.namedItem(field);
     const suggestion=event.target.closest('.title-advice').querySelector('strong').textContent;
-    if(title.value!==title.defaultValue && title.value!==suggestion && !confirm('Replace your unsaved title?'))return;
-    title.value=suggestion;
-    title.focus();
+    if(input.value!==input.defaultValue && input.value!==suggestion && !confirm('Replace your unsaved '+field+'?'))return;
+    input.value=suggestion;
+    input.focus();
     return;
   }
   if(!event.target.matches('.delete-song'))return;

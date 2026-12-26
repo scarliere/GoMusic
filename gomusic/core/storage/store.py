@@ -29,6 +29,14 @@ CREATE TABLE IF NOT EXISTS duplicate_reviews (
   signature TEXT NOT NULL, choice TEXT NOT NULL,
   PRIMARY KEY(first_id,second_id), CHECK(first_id < second_id)
 );
+CREATE TABLE IF NOT EXISTS metadata_reviews (
+  track_id INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE,
+  dismissed TEXT, previous TEXT, manual_album INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS update_history (
+  id INTEGER PRIMARY KEY, version TEXT NOT NULL, started INTEGER NOT NULL,
+  backup TEXT, previous TEXT
+);
 CREATE TABLE IF NOT EXISTS lyric_jobs (
   track_id INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE,
   state TEXT DEFAULT 'pending', attempts INTEGER DEFAULT 0, due REAL DEFAULT 0,

@@ -107,7 +107,8 @@ class LibraryQueries:
                 if not album:
                     album, album_artist = current["album"], current["album_artist"]
                 if album:
-                    db.execute("UPDATE tracks SET album=?,album_artist=?,album_key=? WHERE filename=?",
+                    db.execute("""UPDATE tracks SET album=?,album_artist=?,album_key=? WHERE filename=?
+                                  AND id NOT IN (SELECT track_id FROM metadata_reviews WHERE manual_album=1)""",
                                (album, album_artist, album_key(album, album_artist or current["artist"]), name))
             db.executemany("""INSERT INTO track_files(track_id,file_key,missing)
                 SELECT id,?,0 FROM tracks WHERE filename=?
@@ -147,19 +148,73 @@ class LibraryQueries:
             row = db.execute("SELECT * FROM available_tracks WHERE id=?", (track_id,)).fetchone()
         return dict(row) if row else None
 
-    def update_metadata(self, track_id: int, title: str, artist: str, source: str, confidence: float, artist_cache_id: int | None = None,
-                        *, expected=None, album=None, album_artist="") -> bool:
+    def previous_metadata(self, track_id):
         with self.connect() as db:
-            if expected is not None:
-                db.execute("BEGIN IMMEDIATE")
-                row = db.execute("SELECT * FROM available_tracks WHERE id=?", (track_id,)).fetchone()
-                if row is None or dict(row) != expected:
-                    return False
-            row = db.execute("SELECT album,album_artist FROM tracks WHERE id=?", (track_id,)).fetchone()
-            if row is None:
+            row = db.execute("SELECT previous FROM metadata_reviews WHERE track_id=?", (track_id,)).fetchone()
+            return row["previous"] if row else None
+
+    def metadata_reviews(self, *, dismissals_only=False):
+        with self.connect() as db:
+            sql = ("SELECT track_id,dismissed FROM metadata_reviews WHERE dismissed IS NOT NULL"
+                   if dismissals_only else "SELECT * FROM metadata_reviews")
+            return {row["track_id"]: dict(row) for row in db.execute(sql)}
+
+    def artist_suggestions(self):
+        with self.connect() as db:
+            return dict(db.execute("""SELECT x.normalized_alias,a.canonical_name
+                FROM artist_aliases x JOIN artist_cache a ON a.id=x.artist_id
+                WHERE a.confidence>=0.8 AND length(a.canonical_name) BETWEEN 1 AND 300"""))
+
+    def dismiss_suggestions(self, track_id, title, artist, dismiss):
+        with self.connect() as db:
+            return bool(db.execute("""INSERT INTO metadata_reviews(track_id,dismissed)
+                SELECT id,? FROM available_tracks WHERE id=? AND title=? AND artist=?
+                ON CONFLICT(track_id) DO UPDATE SET dismissed=excluded.dismissed""",
+                (json.dumps([title, artist]) if dismiss else None, track_id, title, artist)).rowcount)
+
+    def update_metadata(self, track_id: int, title: str, artist: str, source: str, confidence: float, artist_cache_id: int | None = None,
+                        *, expected=None, album=None, album_artist="", choose_album=False, undo=None) -> bool:
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT * FROM available_tracks WHERE id=?", (track_id,)).fetchone()
+            if row is None or (expected is not None and dict(row) != expected):
                 return False
-            album_artist = album_artist or (row["album_artist"] if album in (None, row["album"]) else "")
-            album = row["album"] if album is None else album
+            review = db.execute("SELECT * FROM metadata_reviews WHERE track_id=?", (track_id,)).fetchone()
+            locked = bool(review and review["manual_album"])
+            if undo is not None:
+                if not review or review["previous"] != undo:
+                    return False
+                snapshot = json.loads(undo)
+                if [row["title"], row["artist"]] != snapshot["after"][:2]:
+                    return False
+                title, artist, album, album_artist, source, confidence, artist_cache_id, locked = snapshot["before"]
+                if not snapshot["changed_album"]:
+                    album, album_artist = row["album"], row["album_artist"]
+                elif [row["album"], row["album_artist"]] != snapshot["after"][2:]:
+                    return False
+                db.execute("UPDATE metadata_reviews SET previous=NULL,manual_album=? WHERE track_id=?",
+                           (locked, track_id))
+            else:
+                if locked and not choose_album:
+                    album, album_artist = None, ""
+                if not choose_album:
+                    album_artist = album_artist or (row["album_artist"] if album in (None, row["album"]) else "")
+                album = row["album"] if album is None else album
+                before = [row[k] for k in ("title", "artist", "album", "album_artist")]
+                after = [title, artist, album, album_artist]
+                if before != after or (choose_album and not locked):
+                    before.extend([row["metadata_source"], row["metadata_confidence"], row["artist_cache_id"], locked])
+                    snapshot = json.dumps(dict(before=before, after=after,
+                                               changed_album=choose_album or before[2:4] != after[2:]))
+                    db.execute("""INSERT INTO metadata_reviews(track_id,previous,manual_album) VALUES(?,?,?)
+                        ON CONFLICT(track_id) DO UPDATE SET previous=excluded.previous,manual_album=excluded.manual_album""",
+                        (track_id, snapshot, locked or choose_album))
+            if choose_album or (undo is not None and snapshot["changed_album"]):
+                db.execute("""UPDATE covers SET token=lower(hex(randomblob(16))),
+                    source=CASE WHEN source='manual' THEN source ELSE 'pending' END,
+                    key=CASE WHEN source='manual' THEN key ELSE NULL END,
+                    due=CASE WHEN source='manual' THEN due ELSE -1 END WHERE track_id=?""", (track_id,))
+                db.execute("UPDATE tracks SET album_due=? WHERE id=?", (None if album else 0, track_id))
             return db.execute(
                 """UPDATE tracks SET title=?,artist=?,metadata_source=?,metadata_confidence=?,artist_cache_id=?,
                    album=?,album_artist=?,album_key=? WHERE id=?""",

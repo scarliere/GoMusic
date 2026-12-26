@@ -285,6 +285,21 @@ async function softwareUpdates(manual=false){
     if(request===releaseRequest && $('#release-progress').hidden)check.disabled=channel.disabled=false;
   }
 }
+$('#release-history').ontoggle=async event=>{
+  if(!event.target.open)return;
+  const list=$('#release-entries');
+  list.textContent='Checking backups...';
+  try{
+    const entries=await api('/api/admin/updates/history');
+    list.replaceChildren();
+    for(const entry of entries){
+      const item=document.createElement('li');
+      const rollback=entry.rollback?'Rollback files present':entry.tracked?'Rollback files missing':'No rollback recorded';
+      item.textContent=entry.version+' / '+new Date(entry.started*1000).toLocaleString()+' / '+rollback;
+      list.append(item);
+    }
+  }catch(error){list.textContent=error.message}
+};
 addEventListener('room-admin',()=>softwareUpdates());
 addEventListener('gomusic-hide',stopReleasePolling);
 $('#release-channel').onchange=$('#release-check').onclick=()=>softwareUpdates(true);

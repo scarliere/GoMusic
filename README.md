@@ -4,7 +4,7 @@ GoMusic lets everyone on the same local network add songs to one shared queue. R
 
 ## Windows 10/11 x64
 
-**[Download GoMusic 0.21.1 Setup](https://github.com/scarliere/GoMusic/releases/download/v0.21.1/GoMusic-0.21.1-Windows-x64-Setup.exe)** or [get the portable ZIP](https://github.com/scarliere/GoMusic/releases/download/v0.21.1/GoMusic-0.21.1-Windows-x64-Portable.zip). Both include Python and the media tools. The portable ZIP has a detached update signature. Neither build has Windows Authenticode signing. [Release notes and checksums](https://github.com/scarliere/GoMusic/releases/tag/v0.21.1).
+**[Download GoMusic 0.22.0 Setup](https://github.com/scarliere/GoMusic/releases/download/v0.22.0/GoMusic-0.22.0-Windows-x64-Setup.exe)** or [get the portable ZIP](https://github.com/scarliere/GoMusic/releases/download/v0.22.0/GoMusic-0.22.0-Windows-x64-Portable.zip). Both include Python and the media tools. The portable ZIP has a detached update signature. Neither build has Windows Authenticode signing. [Release notes and checksums](https://github.com/scarliere/GoMusic/releases/tag/v0.22.0).
 
 - **Installed** - Run Setup and open **GoMusic** from Start. Create your Admin password in the browser. The room stays in `%LOCALAPPDATA%\GoMusic\Data` after uninstall.
 - **Portable** - Extract the entire ZIP into a writable folder. Open **Start GoMusic.cmd** and create your Admin password in the console. Keep `Data` beside `Runtime`.

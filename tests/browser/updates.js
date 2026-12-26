@@ -66,6 +66,17 @@ async function test(){
   ctx.fetch=async()=>({ok:false,status:401,json:async()=>({error:'Sign in'})});
   await ctx.softwareUpdates();
   assert.equal(authenticated,false);
+  const entries=[];
+  ctx.document.createElement=()=>({});
+  nodes['#release-entries']={replaceChildren(){entries.length=0},append(item){entries.push(item.textContent)}};
+  ctx.fetch=async url=>{
+    assert.equal(url,'/api/admin/updates/history');
+    return {ok:true,json:async()=>[{version:'0.22.0',started:100,tracked:true,rollback:true},
+      {version:'0.21.1',started:50,tracked:false,rollback:false}]};
+  };
+  await nodes['#release-history'].ontoggle({target:{open:true}});
+  assert.match(entries[0],/0.22.0.*Rollback files present/);
+  assert.match(entries[1],/No rollback recorded/);
   assert.equal(bar.hidden,true);
   assert.equal(nodes['#release-install'].disabled,true);
 }

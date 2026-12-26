@@ -160,8 +160,13 @@
     <button id="release-later" hidden>Remind me tomorrow</button>
   </div>
   <p class="muted" id="release-help">Installation requires a signed update.</p>
+  <details id="release-history">
+    <summary>Update history</summary>
+    <p class="muted">Last 50 versions started in this room. Tracking begins with 0.22.0. Rollback requires restoring both the previous program and room backup manually.</p>
+    <ol id="release-entries" aria-live="polite"></ol>
+  </details>
 </section>
 <div class="card"><h2>YouTube downloads</h2>
 <button id="update-downloader">Update yt-dlp</button>
 <p id="update-status" role="status" class="muted">Finish downloads and searches before updating.</p></div><section id="mac-audio" hidden><div class="card"><h2>Mac Bluetooth controls</h2><p>Use System default above to follow the Mac output. Selecting a paired device here changes the system output and starts a connection test.</p><p id="speaker-status" class="muted">Loading…</p><div class="row"><button id="refresh">Refresh paired devices</button><select id="output" aria-label="Mac system output"><option value="">Match the Bluetooth device name</option></select></div></div><div class="card"><h2>Previously paired devices</h2><div id="devices"><div class="skeleton" aria-hidden="true"></div><div class="skeleton" aria-hidden="true"></div></div><p id="action-status" class="muted"></p></div></section></section></main>
-<script src="{{ url_for('static', filename='tool_nav.js',v='15.0') }}"></script><script src="{{ url_for('static',filename='admin.js',v='update-progress2') }}"></script><script src="/static/output.js"></script><script src="/static/room.js?v=3"></script><script src="/static/host_audio.js"></script></body></html>
+<script src="{{ url_for('static', filename='tool_nav.js',v='15.0') }}"></script><script src="{{ url_for('static',filename='admin.js',v='updates22') }}"></script><script src="/static/output.js"></script><script src="/static/room.js?v=3"></script><script src="/static/host_audio.js"></script></body></html>

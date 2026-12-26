@@ -2,6 +2,15 @@
 
 This is the narrative record of how GoMusic evolves. The changelog answers *what shipped*; this journal records *why it changed, how compatibility was protected, and what operators should observe after upgrading*.
 
+## 0.22.0 - 2026-12-26
+
+Fix Metadata brings naming suggestions, artist checks, missing albums and duration warnings into one searchable view. The host can undo the last metadata change on each song, dismiss a naming recommendation or restore it. Album selection keeps an explicit edition in the room even after rescans and preserves custom covers. No MP3 album tags are changed.
+
+Startup adds metadata_reviews and update_history without replacing existing tracks. Prior edits and updates cannot be reconstructed. Older updaters do not register backup locations. Starting with updates initiated from 0.22.0, Admin can check for the previous program and backup database. Verify both before manual recovery.
+
+- Signed Stable updates support Windows Portable with adjacent Data and compatible installed virtual environments on Windows, macOS and Linux. Keep enough free space for a complete room backup.
+- For manual upgrades stop GoMusic and back up the application and room. Windows Setup and fallback storage lack the portable layout. Rerun Setup or extract Portable and retain the existing data path. Source checkouts, installations without a trusted key, and unsupported runtimes require manual installation from the versioned Source archive using the platform guide. Restart and verify Admin, the library and playback. To roll back, stop GoMusic and restore the previous program and matching room backup.
+
 ## 0.21.0 - 2026-12-26
 
 Catalogs may put an artist version in parentheses where the library uses a dash. The shared matcher now recognizes both. Use the Title suggestion pill to review a proposed spelling and Save only if appropriate. Existing tags stay unchanged until then. The prayer timetable follows room events and refreshes at schedule boundaries.

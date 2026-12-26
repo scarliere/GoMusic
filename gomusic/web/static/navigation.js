@@ -20,6 +20,11 @@ function showTool(path){
     frame.contentWindow.dispatchEvent(new Event('gomusic-show'));
     if(path==='/library/edit' && editId){
       const row=frame.contentDocument.querySelector(`.edit-row[data-id="${editId}"]`);
+      if(row?.hidden){
+        frame.contentDocument.querySelector('#review-kind').value='';
+        frame.contentDocument.querySelector('#review-search').value='';
+        frame.contentWindow.filterRows();
+      }
       row?.scrollIntoView({block:'center'});
       row?.querySelector('.use-title,input[name="title"]')?.focus({preventScroll:true});
       editId=null;

@@ -1,5 +1,6 @@
 """Library HTTP and player interactions in a disposable room."""
 
+import re
 from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -217,3 +218,58 @@ def test_conservative_title_suggestions():
     assert suggested_title("Song - Re-recorded") == "Song (Re-recorded)"
     for title in ("Song", "Song - Live", "Song (feat. Guest) [Rerecorded]", "Song - Live - ATL's Version"):
         assert suggested_title(title) is None
+
+
+def test_review_actions(room, tmp_path):
+    client, _, store = room
+    title = "Song - ATL's Version"
+    (tmp_path / "music" / "test.mp3").touch()
+    key = store.add_track(title, "Artist", "test.mp3", 180)
+    url = f"/api/tracks/{key}"
+    headers = {"X-GoMusic-Metadata": "1"}
+
+    def revision():
+        page = client.get("/library/edit").get_data(as_text=True)
+        return re.search('data-revision="([^"]+)"', page)[1]
+
+    def post(action, **kwargs):
+        return client.post(url+"/review", headers=headers, json=dict(action=action, revision=revision(), **kwargs))
+
+    assert client.post(url+"/review", json={}).status_code == 403
+    assert client.post(url+"/review", headers=headers, json={}, environ_base={"REMOTE_ADDR":"192.168.1.4"}).status_code == 403
+    with store.connect() as db:
+        db.execute("INSERT INTO artist_cache(id,canonical_name,source,confidence) VALUES(23,'Artist Canon','test',1)")
+        db.execute("INSERT INTO artist_aliases VALUES('artist','Artist',23)")
+    assert "Use artist" in client.get("/library/edit").get_data(as_text=True)
+    assert post("dismiss").status_code == 204
+    assert "Use artist" not in client.get("/library/edit").get_data(as_text=True)
+    assert "suggested_title" not in client.get("/api/tracks?limit=1").json["tracks"][0]
+    assert title in Store(store.path).metadata_reviews()[key]["dismissed"]
+    assert post("restore").status_code == 204
+    assert client.get("/api/tracks").json[0]["suggested_title"]
+    old = revision()
+    with patch("gomusic.library_routes.catalog_candidates", return_value=[
+        ("Album", "Artist", "id", None), ("Album (Deluxe)", "Artist", "id2", None)
+    ]):
+        choices = post("albums").json["albums"]
+    assert len(choices) == 2
+    assert post("choose", token="fake").status_code == 409
+    assert post("choose", token=choices[1]["token"]).status_code == 204
+    assert post("choose", token=choices[0]["token"]).status_code == 409
+    assert client.post(url+"/review", headers=headers, json=dict(action="dismiss",revision=old)).status_code == 409
+    assert store.track(key)["album"] == "Album (Deluxe)"
+    store.reconcile_library({"test.mp3": ("key", (title,"Artist","test.mp3",180,None,"Other","Artist"))}, {})
+    assert store.track(key)["album"] == "Album (Deluxe)"
+    assert post("undo", before=[title,"Artist","",""]).status_code == 204
+    assert store.track(key)["album"] == ""
+    with patch("gomusic.library_routes.write_tags") as write, patch("gomusic.library_routes.resolve_artist") as resolver:
+        resolver.return_value.id = None
+        assert client.patch(url, json=dict(title="Renamed",artist="New")).status_code == 200
+        with store.connect() as db:
+            db.execute("UPDATE tracks SET album='Later discovery' WHERE id=?", (key,))
+        assert post("undo", before=["stale"]).status_code == 409
+        assert post("undo", before=[title,"Artist"]).status_code == 204
+        write.assert_called_with(tmp_path / "music/test.mp3", title, "Artist")
+        assert store.track(key)["album"] == "Later discovery"
+    assert post("undo", before=[title,"Artist","",""]).status_code == 409
+    assert store.track(key)["title"] == title

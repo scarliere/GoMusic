@@ -10,6 +10,32 @@ from Cryptodome.Signature import eddsa
 
 from gomusic import __version__, update_worker as worker, updates
 from gomusic.app import create_app
+from gomusic.core.storage.store import Store
+
+
+def test_update_history(tmp_path, monkeypatch):
+    root = tmp_path / "room"
+    monkeypatch.setattr(updates, "__file__", str(tmp_path / "gomusic/updates.py"))
+    for _ in range(2):
+        app, _ = create_app(root, testing=True, host="127.0.0.1", port=5556)
+    client = app.test_client()
+    url = "/api/admin/updates/history"
+    assert client.get(url).status_code == 401
+    with client.session_transaction() as session:
+        session.update(admin_authenticated=True, admin_csrf="test")
+    rows = client.get(url).json
+    assert len(rows) == 1 and rows[0]["version"] == __version__ and not rows[0]["tracked"]
+    backup = tmp_path / ".gomusic-backup-test/room"
+    old = tmp_path / ".gomusic-update-test/stage/previous"
+    backup.mkdir(parents=True)
+    old.mkdir(parents=True)
+    (backup / "gomusic.db").touch()
+    (old / "__init__.py").touch()
+    with Store(root / "gomusic.db").connect() as db:
+        db.execute("UPDATE update_history SET backup=?,previous=?", (backup.parent.name, old.parents[1].name))
+    assert client.get(url).json[0]["rollback"]
+    (old / "__init__.py").unlink()
+    assert not client.get(url).json[0]["rollback"]
 
 
 def test_release_checks(tmp_path):
@@ -126,10 +152,11 @@ def test_room_rollback(tmp_path, monkeypatch, fail):
         folder.mkdir(parents=True)
     (package / "old").touch()
     (room / ".admin").write_text("fixture")
-    (room / "gomusic.db").write_text("before")
+    store = Store(room / "gomusic.db")
+    store.save_setting("test", "before")
 
     def start(*args):
-        (room / "gomusic.db").write_text("migrated")
+        store.save_setting("test", "migrated")
         if fail:
             raise RuntimeError("startup")
         return "new"
@@ -140,7 +167,9 @@ def test_room_rollback(tmp_path, monkeypatch, fail):
     assert result == ("previous" if fail else "new")
     assert (package / "old").exists() == fail
     assert (room / ".admin").read_text() == "fixture"
-    assert (room / "gomusic.db").read_text() == ("before" if fail else "migrated")
+    assert store.setting("test") == ("before" if fail else "migrated")
+    with store.connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM update_history").fetchone()[0] == int(not fail)
 
 
 @pytest.mark.parametrize("failure", ["locked", "startup", None])

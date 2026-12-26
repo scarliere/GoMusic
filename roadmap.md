@@ -1,6 +1,6 @@
 # GoMusic roadmap
 
-**Stable** 0.21.0 · **Next priority** [Artwork and lyrics](#next-session) · **Last updated** 2026-12-26
+**Stable** 0.21.1 · **Next priority** [Artwork and lyrics](#next-session) · **Last updated** 2026-12-26
 
 Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
 
@@ -236,7 +236,9 @@ Implemented and tested locally. Online matching and live device verification rem
 
 ## Work log
 
-- **2026-12-26** - Preparing 0.21.1 reliability fixes followed by 0.22.0 metadata review, undo, album selection, dismissals and update history. Retain host priority pending live evidence.
+- **2026-12-26** - 0.22.0 review and update history implemented. Headless Edge verified filtering, artist preview, dismiss and restore, mocked album selection and undo. Windows passed 267 tests, 15 subtests, 15 Node simulations, and disposable restart and restore. Signed upgrades and publication in progress.
+
+- **2026-12-26** - Published stable 0.21.1 at 0f11f8e. Fixed disabled lyric job selection and expired Admin progress polling. Windows passed 265 tests, 15 subtests, 15 Node simulations and headless Edge bar rendering. Verified sudden SQLite exit, simulated preferred host reconnection, artwork and lyric fixtures, both signed upgrades, forced rollbacks, ten public asset checks and Stable discovery. Live Mac handoffs, native upgrades and provider quality remain open. Host priority unchanged. Preparing 0.22.0.
 
 - **2026-12-26** - Reviewed post-0.21.0 priorities against VERSIONING.md. Recommended live update and playback checks before selecting the next release number. Planning only. No runtime tests or release.
 

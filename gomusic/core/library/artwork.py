@@ -175,7 +175,7 @@ def deezer_detail(kind, identifier):
     return data
 
 
-def catalog_candidates(track, provider, *, by_album=False):
+def catalog_candidates(track, provider, *, by_album=False, review=False):
     title, artist = search_terms(track, by_album)
     if (not normalized(title) or normalized(artist) in ("", "unknown", "unknown artist")
             or (not by_album and normalized(artist) == "various artists")):
@@ -271,6 +271,8 @@ def catalog_candidates(track, provider, *, by_album=False):
         note(track, f"{label}: {reason} ({example})")
     if items and not matches and not rejected:
         note(track, f"{label}: no usable catalog records")
+    if review:
+        return matches
     if not by_album and len(matches) > 1:
         releases = {album_key(album, credit or artist) for album, credit, *_ in matches}
         preferred = [m for m in matches if standard_key(m[0], m[1] or artist) not in releases]

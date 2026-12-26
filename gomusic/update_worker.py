@@ -3,6 +3,8 @@ import hashlib
 import os
 from pathlib import Path
 import shutil
+import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -143,6 +145,11 @@ def install(work, package, root, command, port, version, *, portable=False):
                 new.rename(current)
                 moves.append((current, new))
         started = True
+        database = root / "gomusic.db"
+        if database.is_file():
+            with closing(sqlite3.connect(database)) as db, db:
+                db.execute("""INSERT INTO update_history(version,started,backup,previous)
+                              VALUES(?,?,?,?)""", (version, int(time.time()), backup.parent.name, work.parent.name))
         return launch(command, port, version)
     except Exception as error:
         print(f"Update failed: {error}", flush=True)
