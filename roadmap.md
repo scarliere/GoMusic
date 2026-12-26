@@ -1,6 +1,6 @@
 # GoMusic roadmap
 
-**Stable** 0.24.0 · **Next priority** [Artwork and lyrics](#next-session) · **Last updated** 2026-12-27
+**Stable** 0.25.0 · **Next priority** [Live lyric tuning verification](#next-session) · **Last updated** 2026-12-27
 
 Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
 
@@ -17,7 +17,7 @@ Every stable and prerelease build must provide signed in-app updates wherever co
 
 | Order | Focus | Outcome |
 | --- | --- | --- |
-| Next session | [Artwork and lyrics](#next-session) | Check automatic lyrics and recording versions on live hosts. |
+| Next session | [Live lyric tuning verification](#next-session) | Check dependency installation and tuning on native hosts. |
 | 1. Immediate | [Database reliability](#database-reliability) | Close SQLite handles predictably and protect shared edits. |
 | 2. High | [Live verification](#outstanding-live-verification) and host support | Confirm playback recovery, artwork and UI behavior on real devices. |
 | 3. High | [Backend structure](#backend-structure) | Keep route and storage boundaries stable during native checks. |
@@ -29,6 +29,24 @@ Every stable and prerelease build must provide signed in-app updates wherever co
 This order guides scheduling. Continue cross-platform checks and documentation with every change. The backend and performance work can proceed while live test hardware is unavailable.
 
 ## Next session
+
+- [ ] Verify 0.25.0 Admin setup on native macOS Intel and Apple Silicon, Linux x86_64 and ARM64, and installed Windows Setup. Confirm the service account can write its private folder and that a restart preserves Ready. Check authorized human vocals, playback load and actual timing.
+
+### Download dependencies for lyric tuning (0.25.0)
+
+On a fresh host, open **Admin > Lyric tuning**, click **Download dependencies** once, see a **Ready** pill after verification and start tagging songs without using a terminal.
+
+1. [x] Inspect `gomusic/core/library/tuning.py`, `stable_provider.py`, `gomusic/lyrics_routes.py`, `gomusic/web/templates/admin.html` and `gomusic/web/static/tuning.js`. Replace the current two-file `installed()` check with a provider-specific readiness check shared by Admin and the tagging endpoint. Keep stable-ts as the first provider.
+2. [x] Detect the server OS, CPU architecture and runtime under the GoMusic service account, independent of the browser. Cover Windows Portable, Setup and source installs, macOS Intel and Apple Silicon, and Linux. Reuse compatible components, including bundled FFmpeg. Respect `GOMUSIC_TUNING_HOME` and the default `~/.gomusic-tuning`. Keep optional packages separate from the app runtime, room and music.
+3. [x] On opening the panel, check locally without downloading. Show the detected platform, component status and missing items. On **Download dependencies**, recheck and install or repair only missing or incompatible components. Include a compatible Python runtime and isolated environment, FFmpeg, stable-ts-whisperless, faster-whisper, required CPU libraries and the complete Systran/faster-whisper-base model. Use the 0.24.0 setup commands as a baseline for versions. Preserve working manual setups.
+4. [x] Require authenticated host Admin and CSRF protection for installation. Run one background installer at a time. Use trusted, pinned platform packages and verify downloads before activation. Check disk space and permissions, preserve working files on failure and never silently elevate. Show a progress bar, current step, errors and **Retry**. Reopening Admin must reconnect to the current job. Stop polling when idle.
+5. [x] Verify the actual interpreter, imports, FFmpeg decoding and offline model load in the worker environment. Cache successful checks until the installation changes. Show a green **Ready** pill and enable **Tag for tuning** only on success. Reject submissions server-side while unavailable. Offer actionable manual steps for unsupported systems or permission failures. Keep playback and the existing lyrics editor usable throughout.
+6. [x] Setup must never enqueue songs. Keep alignment strictly Admin-tagged, one song at a time, with explicit review before saving. Preserve existing LRC files and independent LRCLIB behavior.
+7. [x] Test clean, partial, corrupt and already-ready setups, repeat clicks, denied access, interrupted downloads, offline retry, restart and upgrade persistence. Verify a ready host downloads nothing on recheck. Tag one synthetic song and confirm only that song reaches review. Update architecture, feature and data-flow guides. Record simulated results separately from native Windows, macOS and Linux checks.
+
+### Artwork and lyrics follow-up
+
+- [ ] Check automatic lyrics and recording versions on live hosts.
 
 - [x] Fix artwork matching for featured credits before version labels. Remembering Sunday (ATL's Version) resolves to The Forever Sessions, Vol. 1 on Deezer and iTunes. The original recording has almost the same duration and must remain separate. Released in 0.20.0.
 - [x] Implement [automatic lyric selection](#automatic-lyric-selection) below. Reuse the recording version and guest checks. Add a Remembering Sunday regression test for lyrics that rejects the original even when timing matches. Preserve saved choices, local LRC files and offsets.
@@ -236,6 +254,10 @@ Implemented and tested locally. Online matching and live device verification rem
 - [x] Show progress and separate pending, covered, missing and delayed counts in host Admin.
 
 ## Work log
+
+- **2026-12-27** - Preparing 0.25.0 with Admin dependency setup and verified readiness. Clean Windows x64 setup through the authenticated endpoint installed Python, CPU packages, FFmpeg and model weights in isolation. No automatic tags. One synthetic song reached review. Headless Edge with simulated responses verified progress, disabled tagging and Ready. Native macOS, Linux, Windows Setup and human vocals remain open.
+
+- **2026-12-27** - Prioritized one-click lyric tuning dependency setup for the next session. Checked the 0.24.0 readiness logic and documented platform detection, selective downloads, verification, tagging safeguards and acceptance tests. Planning only. Implementation and native verification remain open.
 
 - **2026-12-27** - Published 0.24.0 as GitHub Latest with Admin-tagged local lyric timing, idle artwork scheduling and descender fixes. Windows passed 269 tests, 15 subtests, 15 Node simulations and isolated room restart checks. Both signed updates from 0.23.0 passed simulated download, upgrade and forced rollback. Verified live Stable discovery for both formats and ten public asset digests and range reads. Hosted Linux passed, Windows in progress and macOS queued at publication. Windows CPU stable-ts smoke in development and Portable with synthetic MP3s produced a reviewable spoken result and rejected an incomplete mixed result. Headless Edge tested Admin tagging with simulated responses. Human singing, physical TV, live rooms and native Mac/Linux alignment remain open.
 

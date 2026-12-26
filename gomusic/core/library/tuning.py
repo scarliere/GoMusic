@@ -1,30 +1,20 @@
 """Explicit, short-lived lyric timing jobs. Providers return one start per input line."""
 import json
 import os
-from pathlib import Path
 import secrets
 import subprocess
 import threading
 
-
-def tuning_home():
-    return Path(os.environ.get("GOMUSIC_TUNING_HOME", Path.home() / ".gomusic-tuning")).expanduser().resolve()
+from gomusic.core.library.tuning_setup import SCRIPT, TuningSetup
 
 
-def interpreter():
-    return tuning_home() / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-
-
-def installed():
-    return interpreter().is_file() and (tuning_home() / "model/model.bin").is_file()
-
-
-def stable_ts(path, words):
-    if not installed():
+def stable_ts(path, words, setup):
+    if not setup.status()["ready"]:
         raise ValueError("Set up stable-ts on the host first.")
+    python, ffmpeg = setup.runtime
     result = subprocess.run(
-        [str(interpreter()), "-I", str(Path(__file__).with_name("stable_provider.py")),
-         str(tuning_home() / "model"), str(path)],
+        [str(python), "-I", str(SCRIPT),
+         str(setup.home / "model"), str(path), str(ffmpeg)],
         input=json.dumps(words), text=True, encoding="utf8", capture_output=True,
         timeout=600, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return json.loads(result.stdout)
@@ -41,6 +31,7 @@ def audio_key(path):
 class TuningQueue:
     def __init__(self, music_dir):
         self.music_dir = music_dir
+        self.setup = TuningSetup()
         self.jobs = {}
         self.lock = threading.Lock()
         self.running = False
@@ -80,7 +71,9 @@ class TuningQueue:
                     return
                 job["state"] = "Aligning"
             try:
-                stamps = PROVIDERS[job["provider"]](job["audio"][0], job["words"])
+                provider = PROVIDERS[job["provider"]]
+                options = {"setup": self.setup} if provider is stable_ts else {}
+                stamps = provider(job["audio"][0], job["words"], **options)
                 if (not isinstance(stamps, list) or len(stamps) != len(job["words"])
                         or any(type(t) is not int or t < 0 or t >= (job["duration"] or 1200)*1000 for t in stamps)
                         or any(a >= b for a, b in zip(stamps, stamps[1:]))):

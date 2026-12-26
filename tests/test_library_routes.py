@@ -12,7 +12,8 @@ from gomusic.core.storage.store import Store
 
 
 @pytest.fixture
-def room(tmp_path):
+def room(tmp_path, monkeypatch):
+    monkeypatch.setenv("GOMUSIC_TUNING_HOME", str(tmp_path / "tuning"))
     with patch("gomusic.app.host_addresses", return_value={"127.0.0.1"}):
         app, sockets = create_app(tmp_path, testing=True, host="127.0.0.1", port=5556)
     listener = sockets.test_client(app)

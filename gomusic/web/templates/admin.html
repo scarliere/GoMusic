@@ -6,7 +6,11 @@
 #duplicate-list strong{color:var(--green)}
 #duplicate-list small{display:block;color:var(--muted)}
 #duplicate-list p{margin-top:12px}
-#art-progress,#release-progress{width:100%;accent-color:var(--green);height:14px}
+#tuning-pill{font-size:13px;font-weight:700;padding:5px 11px;background:#292e38;border-radius:24px}
+#tuning-pill.ready{background:#153a2b;color:var(--green)}
+#tuning-components{font-size:14px}
+#tuning-setup{margin:12px 0}
+#tuning-progress,#art-progress,#release-progress{width:100%;accent-color:var(--green);height:14px}
 :is(#art-counts,#health-counts){display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:12px}
 :is(#art-counts,#health-counts) dt{color:var(--muted)}
 :is(#art-counts,#health-counts) dd{margin:3px 0;font-size:20px;font-variant-numeric:tabular-nums}
@@ -62,8 +66,17 @@
 <section class="card">
   <h2>Lyric tuning <small>Test module</small></h2>
   <p class="muted">Only tagged songs run, one at a time on this host. Review the suggested timing in Lyrics source before saving. Restarting clears unsaved jobs.</p>
-  <details id="tuning-setup"><summary>Set up stable-ts on this host</summary>
-    <p>Use Python 3.11 or newer and FFmpeg. Run these commands once as the GoMusic user. Setup downloads the packages and multilingual base model. Alignment runs locally.</p>
+  <div class="row">
+    <strong id="tuning-platform">Local host</strong>
+    <span id="tuning-pill" role="status">Checking</span>
+    <button type="button" id="tuning-install" disabled>Download dependencies</button>
+  </div>
+  <p id="tuning-components" class="muted"></p>
+  <progress id="tuning-progress" aria-label="Dependency setup" max="100" hidden></progress>
+  <p id="tuning-step" role="status"></p>
+  <details id="tuning-setup"><summary>Manual setup and troubleshooting</summary>
+    <p>Automatic setup installs missing tools for the GoMusic account. Allow 4 GB of free space for a fresh install. If the network drops, click Retry. For restricted hosts, give the service account access to its tuning folder or set GOMUSIC_TUNING_HOME to a writable private folder and restart. Substitute that path in the commands below.</p>
+    <p>For manual setup use Python 3.12 and ensure FFmpeg is on the service PATH. Run these commands once as the GoMusic user. Setup downloads the packages and multilingual base model. Alignment runs locally.</p>
     <p>Windows PowerShell</p>
     <pre style="overflow:auto">py -m venv "$HOME\.gomusic-tuning"
 &amp; "$HOME\.gomusic-tuning\Scripts\python.exe" -m pip install stable-ts-whisperless==2.19.1 faster-whisper==1.2.1
@@ -193,4 +206,4 @@
 <div class="card"><h2>YouTube downloads</h2>
 <button id="update-downloader">Update yt-dlp</button>
 <p id="update-status" role="status" class="muted">Finish downloads and searches before updating.</p></div><section id="mac-audio" hidden><div class="card"><h2>Mac Bluetooth controls</h2><p>Use System default above to follow the Mac output. Selecting a paired device here changes the system output and starts a connection test.</p><p id="speaker-status" class="muted">Loading…</p><div class="row"><button id="refresh">Refresh paired devices</button><select id="output" aria-label="Mac system output"><option value="">Match the Bluetooth device name</option></select></div></div><div class="card"><h2>Previously paired devices</h2><div id="devices"><div class="skeleton" aria-hidden="true"></div><div class="skeleton" aria-hidden="true"></div></div><p id="action-status" class="muted"></p></div></section></section></main>
-<script src="{{ url_for('static', filename='tool_nav.js',v='15.0') }}"></script><script src="/static/socket.io.min.js"></script><script src="{{ url_for('static',filename='admin.js',v='artwork23') }}"></script><script src="/static/tuning.js?v=1"></script><script src="/static/output.js"></script><script src="/static/room.js?v=3"></script><script src="/static/host_audio.js"></script></body></html>
+<script src="{{ url_for('static', filename='tool_nav.js',v='15.0') }}"></script><script src="/static/socket.io.min.js"></script><script src="{{ url_for('static',filename='admin.js',v='artwork23') }}"></script><script src="/static/tuning.js?v=2"></script><script src="/static/output.js"></script><script src="/static/room.js?v=3"></script><script src="/static/host_audio.js"></script></body></html>

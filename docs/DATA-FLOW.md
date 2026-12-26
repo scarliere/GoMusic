@@ -88,6 +88,8 @@ The `albums_pending` count includes available tracks with an empty album and a d
 
 ## Manual timing jobs
 
+The tuning GET returns setup status with host platform, components, progress, error and readiness. Local verification runs in a background thread. Host Admin POST /api/admin/lyrics/tuning/setup with the session CSRF header starts one install or returns its current state. No caller-supplied commands or URLs are accepted. Admin polls while busy and resumes on reopen. The server rejects stable-ts tags until the same readiness check passes. Setup never adds jobs.
+
 Authenticated host Admin uses GET /api/admin/lyrics/tuning?q= for jobs and up to 25 title or artist matches. CSRF-protected POST with id and provider tags one track. DELETE with id and key removes queued or finished work. The visible panel refreshes every 2.5 seconds while jobs run. Opening Admin, searching and LRCLIB downloads never start tuning.
 
 The host lyrics edit GET includes a tuning suggestion only for valid results. PUT with choice tuning and tuningKey requires Admin and the existing editor header. The server checks the job key, lyric signature, revision and audio path, size and modification time before reusing the original nonempty text with proposed timestamps. Successful saves use the existing room edit and lyrics_ready notification. No audio or lyrics leave the host for alignment.

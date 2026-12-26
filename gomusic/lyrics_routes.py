@@ -6,7 +6,7 @@ import json
 from flask import abort, jsonify, request
 
 from gomusic.core.library.lyrics import lyrics
-from gomusic.core.library.tuning import PROVIDERS, TuningQueue, installed
+from gomusic.core.library.tuning import PROVIDERS, TuningQueue
 
 
 def signature(lines):
@@ -38,13 +38,19 @@ def register_lyrics(app, socketio, store, music_dir, is_host, worker, require_ad
 
     tuning = TuningQueue(music_dir)
 
+    @app.post("/api/admin/lyrics/tuning/setup")
+    def setup_tuning():
+        require_admin(csrf=True)
+        return jsonify(tuning.setup.status(install=True)), 202
+
     @app.route("/api/admin/lyrics/tuning", methods=["GET", "POST", "DELETE"])
     def tune_lyrics():
         require_admin(csrf=request.method != "GET")
         if request.method == "GET":
             query = request.args.get("q", "").strip()[:200]
             matches = store.tracks(query, limit=25) if query else []
-            return jsonify(jobs=tuning.summary(), matches=matches, installed=installed(),
+            setup = tuning.setup.status()
+            return jsonify(jobs=tuning.summary(), matches=matches, installed=setup["ready"], setup=setup,
                            providers=list(PROVIDERS)), 200, {"Cache-Control": "no-store"}
         body = request.get_json()
         track_id = body.get("id") if isinstance(body, dict) else None
@@ -58,7 +64,7 @@ def register_lyrics(app, socketio, store, music_dir, is_host, worker, require_ad
         provider = body.get("provider")
         if not isinstance(provider, str) or provider not in PROVIDERS:
             abort(400)
-        if provider == "stable-ts" and not installed():
+        if provider == "stable-ts" and not tuning.setup.status()["ready"]:
             return jsonify(error="Set up stable-ts on the host first."), 409
         track = track_for(track_id)
         try:

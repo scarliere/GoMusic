@@ -2,6 +2,10 @@
 
 This is the narrative record of how GoMusic evolves. The changelog answers *what shipped*; this journal records *why it changed, how compatibility was protected, and what operators should observe after upgrading*.
 
+## 0.25.0 - 2026-12-27
+
+An interpreter and a model file alone did not prove the timing worker could run. Admin now checks the local provider before enabling tags. Download dependencies starts a separate installer only on request. The 0.24.0 manual environment is checked alongside the new managed runtime. Existing playback, LRCLIB and lyric edits remain independent. Restart after updating and check the readiness pill. To roll back stop GoMusic and restore 0.24.0 and the matching room backup. The private managed runtime remains on disk. Version 0.24.0 requires its original manual setup for tuning.
+
 ## 0.24.0 - 2026-12-27
 
 Synthetic timing trials showed that recognizers can misplace whole verses. GoMusic therefore runs stable-ts only for individually tagged songs and keeps suggestions separate until review. Existing automatic LRCLIB behavior is independent. The optional environment lives outside the installation. Hosts without it retain their current workflow and both supported signed update paths. Saving uses the existing lyric edit format, so no migration is needed. Finish reviews before updating. After restart check an idle artwork panel, a title containing g and q, and the tuning panel. To roll back stop the host and restore 0.23.0 and its matching backup. Unused model files may remain outside the room.

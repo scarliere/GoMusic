@@ -1,12 +1,36 @@
 (()=>{
   const form=$('#tuning-search'),provider=$('#tuning-provider'),status=$('#tuning-status');
   const endpoint='/api/admin/lyrics/tuning';
-  let timer,version=0;
+  const install=$('#tuning-install'),pill=$('#tuning-pill'),bar=$('#tuning-progress');
+  let timer,version=0,ready=false;
+  function showSetup(setup){
+    ready=setup.ready;
+    $('#tuning-platform').textContent=setup.platform;
+    pill.textContent=ready?'Ready':setup.busy?'In progress':setup.error?'Needs attention':'Setup required';
+    pill.classList.toggle('ready',ready);
+    install.hidden=ready;
+    install.disabled=setup.busy;
+    install.textContent=setup.error?'Retry':'Download dependencies';
+    $('#tuning-components').textContent=Object.entries(setup.components)
+      .map(([name,ok])=>name+(ok?' OK':' required')).join(' / ');
+    bar.hidden=!setup.busy;
+    if(setup.progress)bar.value=setup.progress;
+    else bar.removeAttribute('value');
+    $('#tuning-step').textContent=setup.message;
+  }
+  install.onclick=async()=>{
+    stop();
+    install.disabled=true;
+    try{
+      showSetup(await api(endpoint+'/setup',{method:'POST'}));
+      refresh();
+    }catch(error){install.disabled=false;status.textContent=error.message}
+  };
   function stop(){clearTimeout(timer);version++}
   function row(song,label,action){
     const li=document.createElement('li'),button=document.createElement('button');
     button.type='button';
-    button.disabled=song.state==='Aligning';
+    button.disabled=song.state==='Aligning'||(action==='POST'&&!ready);
     button.textContent=label;
     button.onclick=async()=>{
       button.disabled=true;
@@ -26,10 +50,11 @@
     try{
       const data=await api(endpoint+'?q='+encodeURIComponent(query));
       if(current!==version)return;
+      showSetup(data.setup);
       const selected=provider.value;
       provider.replaceChildren(...data.providers.map(name=>new Option(name,name)));
       if(data.providers.includes(selected))provider.value=selected;
-      status.textContent=!data.installed?'Set up stable-ts before tagging songs.':
+      status.textContent=!data.installed?'':
         query?(data.matches.length?'Showing up to 25 matches. Tag songs with saved lyrics.':'No matching songs.'):'Search for a song with saved lyrics.';
       const tagged=new Set(data.jobs.map(j=>j.id));
       $('#tuning-matches').replaceChildren(...data.matches.filter(t=>!tagged.has(t.id)).map(t=>row(t,'Tag for tuning','POST')));
@@ -44,8 +69,12 @@
         }
         return li;
       }));
-      if(data.jobs.some(j=>['Queued','Aligning'].includes(j.state)))timer=setTimeout(refresh,2500);
-    }catch(error){if(current===version)status.textContent=error.message}
+      if(data.setup.busy||data.jobs.some(j=>['Queued','Aligning'].includes(j.state)))timer=setTimeout(refresh,2500);
+    }catch(error){
+      if(current!==version)return;
+      status.textContent=error.message;
+      if(!bar.hidden&&error.status!==401&&error.status!==403)timer=setTimeout(refresh,5000);
+    }
   }
   if(csrf)refresh();
   form.onsubmit=event=>{event.preventDefault();refresh()};

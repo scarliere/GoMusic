@@ -2,6 +2,14 @@
 
 All notable GoMusic changes are recorded here. Versions follow [GoMusic's `X.Y.Z` policy](VERSIONING.md).
 
+## [0.25.0] - 2026-12-27
+
+- Open Admin > Lyric tuning and click Download dependencies. GoMusic detects the server OS and CPU, checks the current environment and installs missing components in a private folder. Allow 4 GB free for fresh setup. Windows x64, Intel and Apple Silicon macOS, and Linux x64/ARM64 have automatic setup paths subject to compatible wheels. Manual instructions remain available.
+- Watch setup progress or reopen Admin later. Retry after an interrupted download. The green Ready pill requires working imports, FFmpeg decoding, verified multilingual base files and an offline model load. No automatic song selection or tuning. Tag individual songs and review timing before saving.
+- Compatible with 0.24.0. No room migration, mandatory dependency or launcher changes. Restart and refresh Admin, verify the detected platform and check an existing or newly installed provider. Finish setup before updating. Optional tools and weights live outside the app and room backup.
+- Signed Stable updates support Windows Portable with adjacent Data and compatible installed virtual environments on Windows, macOS and Linux. Keep enough free space for a complete room backup.
+- For manual upgrades stop GoMusic and back up the application and room. Windows Setup and fallback storage lack the portable layout. Rerun Setup or extract Portable and retain the existing data path. Source checkouts, installations without a trusted key, and unsupported runtimes require manual installation from the versioned Source archive using the platform guide. Restart and verify Admin, the library and playback. To roll back, stop GoMusic and restore the previous program and matching room backup.
+
 ## [0.24.0] - 2026-12-27
 
 - Admin > Lyric tuning adds an optional stable-ts test module. Follow the one-time setup instructions on the host, search for a song with saved timed lyrics, and select Tag for tuning. No automatic alignment or library scan. Only one song runs at a time.
