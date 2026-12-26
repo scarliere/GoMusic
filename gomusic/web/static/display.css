@@ -4,7 +4,9 @@
 }
 #open-display {margin:4px 10px 4px 0}
 #open-display:hover,#close-display:hover {border-color:var(--green)}
+.player-shell.display-open > :not(#display) {opacity:0}
 #display {
+  position:fixed;top:0;left:0;background-color:#080d10;
   width:100%;height:100%;max-width:none;max-height:none;margin:0;
   color:#fafefa;border:0;padding:4vh 5vw;overflow:auto;
   background:radial-gradient(ellipse at 12% 20%,#183b32,transparent 64%),#080d10;

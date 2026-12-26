@@ -2,6 +2,13 @@
 
 All notable GoMusic changes are recorded here. Versions follow [GoMusic's `X.Y.Z` policy](VERSIONING.md).
 
+## [0.22.1] - 2026-12-26
+
+- Fixed overlapping playback controls reported on Samsung TVs. Fullscreen now hides the normal player and restores it on exit, handoff or disconnect.
+- Compatible with 0.22.0. No data migration or dependency changes. Restart GoMusic and reload the TV browser. Verify that only Now Playing appears in Fullscreen and the regular player returns on exit.
+- Signed Stable updates support Windows Portable with adjacent Data and compatible installed virtual environments on Windows, macOS and Linux. Keep enough free space for a complete room backup.
+- For manual upgrades stop GoMusic and back up the application and room. Windows Setup and fallback storage lack the portable layout. Rerun Setup or extract Portable and retain the existing data path. Source checkouts, installations without a trusted key, and unsupported runtimes require manual installation from the versioned Source archive using the platform guide. Restart and verify Admin, the library and playback. To roll back, stop GoMusic and restore the previous program and matching room backup.
+
 ## [0.22.0] - 2026-12-26
 
 - Search Fix Metadata and filter title suggestions, artist checks, missing albums and duration mismatches. Review locally cached artist names before saving.

@@ -2,6 +2,10 @@
 
 This is the narrative record of how GoMusic evolves. The changelog answers *what shipped*; this journal records *why it changed, how compatibility was protected, and what operators should observe after upgrading*.
 
+## 0.22.1 - 2026-12-26
+
+Some TV browsers showed the regular controls through Fullscreen. The player now explicitly hides surrounding controls while the dialog is open. Playback ownership and storage are unchanged. Restart and refresh connected browsers, then check entry and exit. The 0.22.0 upgrade and rollback procedures still apply.
+
 ## 0.22.0 - 2026-12-26
 
 Fix Metadata brings naming suggestions, artist checks, missing albums and duration warnings into one searchable view. The host can undo the last metadata change on each song, dismiss a naming recommendation or restore it. Album selection keeps an explicit edition in the room even after rescans and preserves custom covers. No MP3 album tags are changed.

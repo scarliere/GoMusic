@@ -1,7 +1,9 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const nodes={},noop=()=>{};
+const classes=new Set();
 const document={
+  body:{classList:{add:name=>classes.add(name),remove:name=>classes.delete(name)}},
   addEventListener:noop,
   querySelector(key){
     return nodes[key]??={
@@ -27,6 +29,7 @@ vm.runInContext(`
 async function check(){
   for(let i=0;i<3;i++){
     await nodes['#open-display'].onclick();
+    assert.ok(classes.has('display-open'));
     assert.equal(nodes['#display-title'].textContent,'First song');
     assert.equal(nodes['#display-time'].textContent,'0:32');
     assert.equal(nodes['#display-queue'].children[0].title,'Second song');
@@ -34,6 +37,7 @@ async function check(){
     assert.equal(nodes['#display-invite'].hidden,true);
     assert.equal(vm.runInContext('isMaster',ctx),false);
     nodes['#close-display'].onclick();
+    assert.ok(!classes.has('display-open'));
     assert.equal(nodes['#display'].open,false);
   }
   vm.runInContext("prayerStatus={locked:true,lock_prayer:'Zohor',resume_at:new Date(Date.now()+60000)}",ctx);
@@ -47,7 +51,7 @@ async function guestCheck(){
   const emit=(event,data)=>events[event].forEach(listener=>listener(data));
   const button=nodes['#open-display'];
   button.hidden=true;
-  nodes['#display'].open=false;
+  nodes['#display'].close();
   delete nodes['#display-qr'];
   const guest=vm.createContext({document,io:()=>guestSocket,setInterval:noop,performance:{now:()=>0}});
   for(const file of ['player-state','display']){
@@ -62,7 +66,9 @@ async function guestCheck(){
     await button.onclick();
     assert.equal(nodes['#display'].open,true);
     assert.equal(nodes['#display-qr'],undefined);
+    assert.ok(classes.has('display-open'));
     emit(loss,{is_master:false});
+    assert.ok(!classes.has('display-open'));
     assert.equal(button.hidden,true);
     assert.equal(nodes['#display'].open,false);
   }

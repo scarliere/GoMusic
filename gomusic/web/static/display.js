@@ -55,6 +55,7 @@ let enteredFullscreen=false;
 displayButton.onclick=async()=>{
   if(displayButton.hidden)return;
   displayPanel.showModal();
+  document.body.classList.add('display-open');
   renderDisplay();
   refreshDisplayInvite();
   if(document.fullscreenElement||!document.fullscreenEnabled)return;
@@ -68,6 +69,7 @@ displayButton.onclick=async()=>{
 };
 $('#close-display').onclick=()=>displayPanel.close();
 displayPanel.onclose=()=>{
+  document.body.classList.remove('display-open');
   refreshDisplayInvite();
   if(enteredFullscreen&&document.fullscreenElement)document.exitFullscreen();
   enteredFullscreen=false;

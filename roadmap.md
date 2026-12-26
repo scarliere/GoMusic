@@ -1,6 +1,6 @@
 # GoMusic roadmap
 
-**Stable** 0.22.0 · **Next priority** [Artwork and lyrics](#next-session) · **Last updated** 2026-12-26
+**Stable** 0.22.1 · **Next priority** [Artwork and lyrics](#next-session) · **Last updated** 2026-12-26
 
 Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
 
@@ -236,6 +236,8 @@ Implemented and tested locally. Online matching and live device verification rem
 - [x] Show progress and separate pending, covered, missing and delayed counts in host Admin.
 
 ## Work log
+
+- **2026-12-26** - Fixed reported Samsung TV fullscreen overlap in development by hiding the normal player behind the viewport-sized dialog. All 15 Node simulations passed, including exit, handoff and disconnect. Windows headless Edge verified viewport coverage and normal UI restoration with native fullscreen disabled in a test fixture. Physical Samsung TV, native fullscreen, macOS and Linux checks remain open. Preparing 0.22.1 stable.
 
 - **2026-12-26** - 0.22.0 review and update history implemented. Headless Edge verified filtering, artist preview, dismiss and restore, mocked album selection and undo. Windows passed 267 tests, 15 subtests, 15 Node simulations, and disposable restart and restore. Published [stable 0.22.0](https://github.com/scarliere/GoMusic/releases/tag/v0.22.0) at f7e1ac8 as Latest. Both signed formats passed simulated upgrades from 0.21.0 and 0.21.1, loopback restart, SQLite integrity, forced rollback and 0.22.0 backup detection on Windows. Verified all ten uploaded hashes, public range downloads and live Stable discovery. Live Deezer and iTunes metadata matched track #33. Hosted Linux passed. Hosted Windows running and macOS queued at publication. Native Mac/Linux upgrades, Windows Setup, live browser reconnection and physical playback remain open.
 
