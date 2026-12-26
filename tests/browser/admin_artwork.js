@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const nodes={},events={},pending=[];
-let timer;
+let timer,delay;
 const document={
   createElement:()=>({dataset:{},style:{},append(...values){this.values=values}}),
   querySelector:key=>nodes[key]??={},
@@ -8,7 +8,7 @@ const document={
 };
 const ctx=vm.createContext({
   document,window:{frameElement:{}},AbortController,
-  setTimeout:fn=>timer=fn,clearTimeout:()=>timer=null,
+  setTimeout:(fn,ms)=>{delay=ms;return timer=fn},clearTimeout:()=>timer=null,
   addEventListener:document.addEventListener,
   fetch:(url,options)=>new Promise(resolve=>pending.push({url,signal:options.signal,
     finish:stats=>resolve({ok:true,json:async()=>stats})}))
@@ -63,6 +63,7 @@ async function check(){
   pending[4].finish({total:1,found:0,pending:0,missing:1,delayed:0,online:true,available:true,
     log:[{id:1,title:'<Song>',artist:'A & B',track_id:9,steps:'MusicBrainz: HTTP 503',at:1700000000,album_due:1700003600}]});
   await history;
+  assert.equal(timer,null);
   const [summary,body]=output.children[0].values[0].values;
   assert.equal(summary.textContent,'<Song> - A & B (#9)');
   assert.match(body.textContent,/HTTP 503/);
@@ -79,5 +80,22 @@ async function check(){
   assert.equal(jobs.rows[0].values[0].href,'/library/edit?lyrics=9');
   assert.equal(jobs.rows[0].values[0].textContent,'<Song> / A & B');
   assert.match(jobs.rows[0].values.join(''),/88 points .*7s difference/);
+  log.open=false;
+  const complete={total:1,found:1,pending:0,missing:0,delayed:0,online:true,available:true,next_check:null};
+  events['gomusic-library']();
+  const added=timer();
+  pending[6].finish({...complete,total:2,pending:1});
+  await added;
+  assert.equal(delay,5000);
+  const finished=timer();
+  pending[7].finish({...complete,total:2,found:2});
+  await finished;
+  assert.equal(nodes['#art-activity'].textContent,'Up to date.');
+  assert.equal(timer,null);
+  ctx.refreshArtwork(1);
+  const changed=timer();
+  pending[8].finish({...complete,next_check:3600});
+  await changed;
+  assert.equal(delay,3601000);
 }
 check().catch(error=>{console.error(error);process.exitCode=1});

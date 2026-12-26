@@ -273,3 +273,70 @@ def test_review_actions(room, tmp_path):
         assert store.track(key)["album"] == "Later discovery"
     assert post("undo", before=[title,"Artist","",""]).status_code == 409
     assert store.track(key)["title"] == title
+
+
+def test_manual_tuning(room, tmp_path, monkeypatch):
+    import threading
+    import time
+    from gomusic.core.library.tuning import PROVIDERS
+
+    client, listener, store = room
+    path = "/api/admin/lyrics/tuning"
+    headers = {"X-GoMusic-CSRF": "token"}
+    audio = tmp_path / "music" / "test.mp3"
+    audio.write_bytes(b"fixture")
+    lrc = audio.with_suffix(".lrc")
+    track = store.add_track("Test", "Demo", audio.name, 60)
+    url = f"/api/tracks/{track}/lyrics"
+    gate = threading.Event()
+    calls = []
+
+    def fake(file, words):
+        calls.append((file, words))
+        assert gate.wait(5)
+        return [1250, 4000]
+
+    monkeypatch.setitem(PROVIDERS, "fake", fake)
+    body = {"id": track, "provider": "fake"}
+    assert client.get(path).status_code == 401
+    with client.session_transaction() as session:
+        session.update(admin_authenticated=True, admin_csrf="token")
+    assert client.get(path, environ_overrides={"REMOTE_ADDR": "192.168.1.55"}).status_code == 403
+    assert client.post(path, json=body).status_code == 403
+    assert client.post(path, json=body, headers=headers).status_code == 409
+    lrc.write_text("[00:01]One\n[00:03]Two")
+    assert client.get(path+"?q=Demo").json["matches"][0]["id"] == track
+    assert client.get(path).json["jobs"] == [] and calls == []
+    assert client.post(path, json=body, headers=headers).status_code == 202
+    assert client.post(path, json=body, headers=headers).status_code == 409
+    gate.set()
+
+    def wait():
+        for _ in range(100):
+            job = client.get(path).json["jobs"][0]
+            if job["state"] not in ("Queued", "Aligning"):
+                return job
+            time.sleep(.01)
+        pytest.fail("tuning job did not finish")
+
+    assert wait()["state"] == "Review"
+    assert calls == [(audio, ["One", "Two"])]
+    state = client.get(url+"/edit").json
+    assert state["tuning"]["lines"] == [[1250, "One"], [4000, "Two"]]
+    assert client.get(url).json[0][0] == 1000
+    choice = dict(revision=0, signature=state["signature"], offset=0, status="Verified",
+                  choice="tuning", tuningKey=state["tuning"]["key"])
+    edit = {"X-GoMusic-Lyrics": "1"}
+    assert client.put(url+"/edit", json=choice, headers=edit).status_code == 200
+    assert client.get(url).json[0][0] == 1250
+    assert lrc.read_text().startswith("[00:01]")
+    assert client.get(path).json["jobs"] == []
+    assert client.post(path, json=body, headers=headers).status_code == 202
+    job = wait()
+    audio.write_bytes(b"changed audio")
+    assert client.get(url+"/edit").json["tuning"] is None
+    assert client.delete(path, headers=headers, json=job).status_code == 200
+    monkeypatch.setitem(PROVIDERS, "fake", lambda *args: [2000, 2000])
+    assert client.post(path, json=body, headers=headers).status_code == 202
+    assert wait()["state"].startswith("Incomplete")
+    assert client.get(url+"/edit").json["tuning"] is None

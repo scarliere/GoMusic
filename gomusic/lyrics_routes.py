@@ -6,13 +6,14 @@ import json
 from flask import abort, jsonify, request
 
 from gomusic.core.library.lyrics import lyrics
+from gomusic.core.library.tuning import PROVIDERS, TuningQueue, installed
 
 
 def signature(lines):
     return hashlib.sha256(json.dumps(lines).encode()).hexdigest()
 
 
-def register_lyrics(app, socketio, store, music_dir, is_host, worker):
+def register_lyrics(app, socketio, store, music_dir, is_host, worker, require_admin):
     def track_for(track_id):
         track = store.track(track_id)
         if not track:
@@ -35,6 +36,39 @@ def register_lyrics(app, socketio, store, music_dir, is_host, worker):
                     offset=row["offset_ms"] if saved else 0, signature=digest,
                     revision=row["revision"] if row else 0, online=bool(worker.contact))
 
+    tuning = TuningQueue(music_dir)
+
+    @app.route("/api/admin/lyrics/tuning", methods=["GET", "POST", "DELETE"])
+    def tune_lyrics():
+        require_admin(csrf=request.method != "GET")
+        if request.method == "GET":
+            query = request.args.get("q", "").strip()[:200]
+            matches = store.tracks(query, limit=25) if query else []
+            return jsonify(jobs=tuning.summary(), matches=matches, installed=installed(),
+                           providers=list(PROVIDERS)), 200, {"Cache-Control": "no-store"}
+        body = request.get_json()
+        track_id = body.get("id") if isinstance(body, dict) else None
+        if type(track_id) is not int or not 0 < track_id < 2**63:
+            abort(400)
+        if request.method == "DELETE":
+            if not isinstance(body.get("key"), str):
+                abort(400)
+            tuning.dismiss(track_id, body["key"])
+            return jsonify(ok=True)
+        provider = body.get("provider")
+        if not isinstance(provider, str) or provider not in PROVIDERS:
+            abort(400)
+        if provider == "stable-ts" and not installed():
+            return jsonify(error="Set up stable-ts on the host first."), 409
+        track = track_for(track_id)
+        try:
+            tuning.submit(track, read(track), provider)
+        except ValueError as exc:
+            return jsonify(error=str(exc)), 409
+        except OSError:
+            return jsonify(error="Cannot read this song."), 409
+        return jsonify(ok=True), 202
+
     @app.get("/api/tracks/<int:track_id>/lyrics")
     def track_lyrics(track_id):
         data = read(track_for(track_id))
@@ -47,6 +81,7 @@ def register_lyrics(app, socketio, store, music_dir, is_host, worker):
         data = read(track)
         if request.method == "GET":
             data["automatic"] = worker.review(track_id)
+            data["tuning"] = tuning.suggestion(track, data)
             return jsonify(data), 200, {"Cache-Control": "no-store"}
         body = request.get_json()
         if not isinstance(body, dict):
@@ -63,6 +98,13 @@ def register_lyrics(app, socketio, store, music_dir, is_host, worker):
             lines = data["lines"]
             if data["source"]:
                 replacement = {"label": data["source"], "lines": lines}
+        elif choice == "tuning":
+            require_admin()
+            suggestion = tuning.suggestion(track, data)
+            if not suggestion or suggestion["key"] != body.get("tuningKey"):
+                return jsonify(error="Timing expired. Tag the song again."), 409
+            lines = suggestion["lines"]
+            replacement = {"label": suggestion["label"], "lines": lines}
         elif choice == "local":
             lines = data["local"]
         elif type(choice) is int and isinstance(body.get("search"), str):
@@ -78,6 +120,8 @@ def register_lyrics(app, socketio, store, music_dir, is_host, worker):
         if not store.save_lyric_edit(track_id, offset, status, json.dumps(replacement) if replacement else None,
                                      signature(lines), data["revision"]):
             return jsonify(error="Lyrics changed. Reopen the editor to review them."), 409
+        if choice == "tuning":
+            tuning.dismiss(track_id, suggestion["key"])
         socketio.emit("lyrics_ready", track_id)
         return jsonify(read(track))
 

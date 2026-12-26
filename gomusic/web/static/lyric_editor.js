@@ -26,7 +26,8 @@
 
   function selectSource(){
     const saved=source.value==='saved';
-    lines=saved?data.lines:source.value==='local'?data.local:choices[Number(source.value)].lines;
+    lines=saved?data.lines:source.value==='local'?data.local:
+      source.value==='tuning'?data.tuning.lines:choices[Number(source.value)].lines;
     offset=saved?data.offset:0;
     review.value=saved?data.status:lines.length?'Downloaded':'Missing';
     review.disabled=get('timing').disabled=!lines.length;
@@ -42,6 +43,7 @@
     searchKey=null;
     source.replaceChildren(new Option(data.source||(data.lines.length?'Local .lrc file':'No local lyrics'),'saved'));
     if(data.source)source.add(new Option(data.local.length?'Original .lrc file':'Remove alternative (no local file)','local'));
+    if(data.tuning)source.add(new Option(data.tuning.label+' / Test suggestion','tuning'));
     const auto=data.automatic,warning=get('warning');
     warning.hidden=!auto;
     if(auto){
@@ -78,7 +80,8 @@
       if(request!==version||!dialog.open)return;
       live=true;
       load(state);
-      notice.textContent='Preview changes here. Save to update all players.';
+      notice.textContent=state.tuning?'Choose the test suggestion under Lyrics source. Check the timing before saving.':
+        'Preview changes here. Save to update all players.';
       timer=setInterval(preview,100);
     }catch(error){if(request===version)notice.textContent=error.message}
   });
@@ -111,8 +114,8 @@
         if(result.pending){poll=setTimeout(()=>check(key),800);return}
         if(result.error)throw new Error(result.error);
         if(!result.choices.length)throw new Error('No timed matches. Try a different title or artist.');
-        if(!['local','saved'].includes(source.value)){source.value='saved';selectSource()}
-        for(const option of [...source.options])if(!['local','saved'].includes(option.value))option.remove();
+        if(!['local','saved','tuning'].includes(source.value)){source.value='saved';selectSource()}
+        for(const option of [...source.options])if(!['local','saved','tuning'].includes(option.value))option.remove();
         searchKey=key;
         choices=result.choices;
         choices.forEach((match,index)=>source.add(new Option(match.label+'s',String(index))));
@@ -130,11 +133,11 @@
   };
   save.onclick=async()=>{
     const request=version;
-    const choice=['local','saved'].includes(source.value)?source.value:Number(source.value);
+    const choice=['local','saved','tuning'].includes(source.value)?source.value:Number(source.value);
     get('body').inert=true;
     try{
       const state=await api(url+'edit',{method:'PUT',headers,body:JSON.stringify({
-        revision:data.revision,signature:data.signature,offset,status:review.value,choice,search:searchKey
+        revision:data.revision,signature:data.signature,offset,status:review.value,choice,search:searchKey,tuningKey:data.tuning?.key
       })});
       if(request!==version)return;
       load(state);

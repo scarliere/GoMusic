@@ -26,9 +26,10 @@
   box-shadow:0 2vh 6vh #0005;
 }
 .display-details,.display-upcoming {flex:1;min-width:0}
+#display-title,#display-artist,.display-bar strong,#display-queue li,#display-queue span {line-height:1.35}
 #display-title,#display-artist {
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;
-  overflow:hidden;overflow-wrap:anywhere;line-height:1.1;
+  overflow:hidden;overflow-wrap:anywhere;
 }
 #display-title {font-size:clamp(32px,min(5vw,9vh),154px);margin:2vh 0;letter-spacing:-.04em}
 #display-artist {font-size:clamp(20px,2.6vw,84px);margin:0;color:#bdd0c9;-webkit-line-clamp:2}

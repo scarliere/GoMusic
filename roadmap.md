@@ -1,6 +1,6 @@
 # GoMusic roadmap
 
-**Stable** 0.23.0 · **Next priority** [Artwork and lyrics](#next-session) · **Last updated** 2026-12-26
+**Stable** 0.24.0 · **Next priority** [Artwork and lyrics](#next-session) · **Last updated** 2026-12-27
 
 Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
 
@@ -236,6 +236,16 @@ Implemented and tested locally. Online matching and live device verification rem
 - [x] Show progress and separate pending, covered, missing and delayed counts in host Admin.
 
 ## Work log
+
+- **2026-12-27** - Preparing 0.24.0 with Admin-tagged local lyric timing, idle artwork scheduling and descender fixes. Windows CPU stable-ts smoke with synthetic MP3s produced a reviewable spoken result and rejected an incomplete mixed result. Headless Edge tested Admin tagging with simulated responses. Human singing, physical TV, live rooms and native Mac/Linux alignment remain open.
+
+- **2026-12-27** - [Benchmarked stable-ts and lyric-align](docs/LYRICS-BENCHMARK.md) on three related synthetic English clips using Windows CPU and identical base.en weights. Mixed clip within 250 ms scored 6/12 and 1/12 respectively. Neither is ready for automatic replacement. Human singing, native Mac/Linux performance and playback load remain untested. No runtime changes.
+
+- **2026-12-27** - Reviewed GoMusic's LRCLIB workflow and upstream stable-ts, lyric-align and Xingyu documentation for optional local vocal timing. Suggested comparing line alignment against existing LRC on authorized recordings. Research only. No models installed, audio tested or platform compatibility verified.
+
+- **2026-12-27** - Increased line height for fullscreen titles, artists, queue and room labels, headings, player footer, identity, search and download labels. Windows headless Edge reproduced clipping and verified descender clearance in fixtures at four window sizes, including December (Again) and a three-line fullscreen title. Passed 18 targeted tests, 7 subtests and 15 Node simulations. Physical TV, mobile fonts and native macOS/Linux checks remain open. Included in 0.24.0.
+
+- **2026-12-27** - Stopped idle Admin artwork polling and minute-by-minute worker checks. Library changes and scheduled cover or album retries resume work. Windows passed 268 tests, 15 subtests, 15 Node simulations and room restart checks. Headless Edge with simulated events and counts verified idle, add and completion. Live rooms, native macOS and Linux remain unverified. Included in 0.24.0.
 
 - **2026-12-26** - Enabled the Admin-controlled LAN join QR on manually assigned fullscreen players via Socket.IO. Host HTTP access remains restricted. Windows passed 26 targeted tests, 4 subtests and 15 Node simulations covering assignment, toggle, handoff, stale replies and disconnect. Physical TV scanning, multi-device use and native macOS/Linux checks remain open. Published 0.23.0 as GitHub Latest. Passed 267 tests, 15 subtests and room restart checks on Windows. Both signed upgrades from 0.22.1 passed simulated download, restart and forced rollback. Verified live Stable discovery for both formats, ten asset digests and public range reads. Hosted Windows, Linux and macOS passed on the release commit on main. Tag macOS queued at publication.
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>{{ room_name }}</title><link rel="stylesheet" href="{{ url_for('static', filename='app.css',v='lyrics2') }}">
+  <title>{{ room_name }}</title><link rel="stylesheet" href="{{ url_for('static', filename='app.css',v='type1') }}">
   <style>.add-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.add-actions #action-status{width:100%;text-align:right;font-size:12px;color:var(--green);min-height:18px}.primary:disabled{opacity:.55;cursor:wait}.track.just-added{background:#183c2d;outline:2px solid var(--green);animation:added-pulse 1.2s ease-out}@keyframes added-pulse{from{transform:scale(1.015)}to{transform:scale(1)}}.identity-name-row{display:flex;align-items:center;gap:8px;min-width:0}.identity-name-row strong{overflow:hidden;text-overflow:ellipsis}.identity-name-row button{border:1px solid #454a55;background:transparent;color:var(--muted);border-radius:14px;padding:3px 8px;font-size:11px;cursor:pointer}.identity-name-row button:hover{color:white;border-color:var(--green)}.name-modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(3,5,7,.82);backdrop-filter:blur(8px);padding:20px}.name-modal[hidden]{display:none}.name-card{width:min(440px,100%);background:#181b20;border:1px solid var(--line);border-radius:18px;padding:30px;box-shadow:0 30px 90px #000}.name-card h2{font-size:30px;margin:8px 0}.name-card p{color:var(--muted);margin-bottom:22px}.name-card form{display:grid;gap:12px}.name-card input{width:100%;background:#0d0f13;border:1px solid #3d424d;border-radius:10px;color:white;font:inherit;padding:14px}.name-actions{display:flex;justify-content:flex-end;gap:8px}.name-actions .secondary{border:1px solid #454a55;background:transparent;color:white;border-radius:24px;padding:13px 20px;cursor:pointer}.ownership{display:flex;align-items:center;gap:10px;margin:0 0 20px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted)}.ownership.master{border-color:var(--green);background:#123024;color:white}.ownership-dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}.ownership.master .ownership-dot{background:var(--green);box-shadow:0 0 12px var(--green)}.slave-only{opacity:.45}.random-fill{display:flex;align-items:center;gap:8px;margin:0 0 14px;padding:12px;background:var(--panel);border-radius:10px}.random-fill[hidden]{display:none}.random-fill input{width:54px;background:#0d0f13;border:1px solid var(--line);border-radius:7px;color:white;padding:8px;text-align:center}.random-fill button{flex:1;border:1px solid #454a55;background:transparent;color:white;border-radius:20px;padding:8px;cursor:pointer}.random-fill small{display:block;color:var(--muted)}.tools-layer{position:fixed;inset:0 0 92px;z-index:2;background:var(--bg)}.tools-layer[hidden]{display:none}.tools-layer iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}.library-controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.library-controls input{min-width:180px}.library-controls select{background:#191b21;border:1px solid var(--line);color:white;border-radius:18px;padding:9px 12px}@media(max-width:800px){.tools-layer{bottom:110px}.library-controls{width:100%;justify-content:stretch}.library-controls input{flex:1}.library-controls select{min-width:0}}</style>
   <style>.prayer-banner{position:sticky;top:10px;z-index:2;display:flex;justify-content:space-between;gap:12px;margin:0 0 20px;padding:10px 16px;border:1px solid var(--line);border-radius:10px;background:rgba(21,23,29,.96);box-shadow:0 8px 24px rgba(0,0,0,.24);backdrop-filter:blur(10px);color:var(--muted)}.prayer-banner.locked{border-color:#d7aa48;background:rgba(51,39,16,.97);color:#fff}.prayer-banner.error{border-color:#8e4141}@media(max-width:800px){.prayer-banner{top:8px}}</style>
   <style>.host-takeover{margin:0 0 20px;border:1px solid var(--green);border-radius:18px;background:transparent;color:white;padding:9px 14px;cursor:pointer}.host-takeover[hidden]{display:none}</style>
@@ -19,7 +19,7 @@
     #resume-audio{margin:0 0 14px}
   </style>
   <link rel="stylesheet" href="{{ url_for('static',filename='history.css',v='stats1') }}">
-<link rel="stylesheet" href="/static/host_audio.css"><link rel="stylesheet" href="/static/display.css?v=2">  <link rel="stylesheet" href="/static/selection.css?v=titles1">
+<link rel="stylesheet" href="/static/host_audio.css"><link rel="stylesheet" href="/static/display.css?v=3">  <link rel="stylesheet" href="/static/selection.css?v=titles1">
 </head>
 <body class="player-shell" data-version="{{ version }}">
   {% from '_sidebar.html' import sidebar %}{{ sidebar('home', true, show_admin, true) }}
@@ -93,7 +93,7 @@
   <script src="/static/devices.js?v=display1"></script>
   <script src="/static/lyrics.js?v=6"></script>
   <script src="/static/selection.js"></script>
-  <script src="/static/app.js?v=prayer2"></script>
+  <script src="/static/app.js?v=artwork23"></script>
   <script src="/static/display.js?v=4"></script>
 {% if audio_setup %}<script src="/static/host_audio.js"></script>{% endif %}
 </body></html>

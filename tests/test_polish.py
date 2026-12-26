@@ -52,9 +52,10 @@ class PolishTests(unittest.TestCase):
                 response = self.client.get(path)
                 self.assertEqual(200, response.status_code)
                 self.assertIn(b'role="status"', response.data)
-                self.assertIn(b'app.css?v=lyrics2', response.data)
+                self.assertIn(b'app.css?v=type1', response.data)
                 self.assertIn(b'feedback.js', response.data)
                 if path == "/":
+                    self.assertIn(b'display.css?v=3', response.data)
                     self.assertIn(b'navigation.js', response.data)
                     self.assertIn(b'id="audio"', response.data)
                 else:

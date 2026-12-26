@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GoMusic Admin</title><link rel="stylesheet" href="{{ url_for('static',filename='app.css',v='lyrics2') }}">
+<title>GoMusic Admin</title><link rel="stylesheet" href="{{ url_for('static',filename='app.css',v='type1') }}">
 <style>#software select{min-width:0}#release-notes{white-space:pre-line;overflow-wrap:anywhere}#software a{color:var(--green)}.admin{max-width:900px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin:16px 0}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}input,select{background:#0d0f13;color:#fff;border:1px solid var(--line);border-radius:8px;padding:11px}select{min-width:280px}.device{display:flex;justify-content:space-between;gap:15px;padding:12px 0;border-bottom:1px solid var(--line)}button{border:1px solid var(--green);background:transparent;color:#fff;border-radius:18px;padding:9px 14px;cursor:pointer}button:disabled{opacity:.5}.muted{color:var(--muted)}[hidden]{display:none!important}#health-details{overflow-wrap:anywhere}#health-details summary{cursor:pointer;padding:8px 0}
 #duplicate-list article{padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 #duplicate-list strong{color:var(--green)}
@@ -58,6 +58,30 @@
     <select id="room-urls" aria-label="Guest network address" hidden></select>
     <a id="room-link"></a><img id="room-qr" alt="Scan to open this room" hidden>
   </div>
+</section>
+<section class="card">
+  <h2>Lyric tuning <small>Test module</small></h2>
+  <p class="muted">Only tagged songs run, one at a time on this host. Review the suggested timing in Lyrics source before saving. Restarting clears unsaved jobs.</p>
+  <details id="tuning-setup"><summary>Set up stable-ts on this host</summary>
+    <p>Use Python 3.11 or newer and FFmpeg. Run these commands once as the GoMusic user. Setup downloads the packages and multilingual base model. Alignment runs locally.</p>
+    <p>Windows PowerShell</p>
+    <pre style="overflow:auto">py -m venv "$HOME\.gomusic-tuning"
+&amp; "$HOME\.gomusic-tuning\Scripts\python.exe" -m pip install stable-ts-whisperless==2.19.1 faster-whisper==1.2.1
+&amp; "$HOME\.gomusic-tuning\Scripts\python.exe" -c "from huggingface_hub import snapshot_download; from pathlib import Path; snapshot_download('Systran/faster-whisper-base', local_dir=Path.home()/'.gomusic-tuning/model')"</pre>
+    <p>macOS and Linux</p>
+    <pre style="overflow:auto">python3 -m venv "$HOME/.gomusic-tuning"
+"$HOME/.gomusic-tuning/bin/python" -m pip install stable-ts-whisperless==2.19.1 faster-whisper==1.2.1
+"$HOME/.gomusic-tuning/bin/python" -c "from huggingface_hub import snapshot_download; from pathlib import Path; snapshot_download('Systran/faster-whisper-base', local_dir=Path.home()/'.gomusic-tuning/model')"</pre>
+  </details>
+  <form id="tuning-search" class="row">
+    <input type="search" maxlength="200" placeholder="Song title or artist" aria-label="Find a song to tune">
+    <select aria-label="Timing provider" id="tuning-provider"></select>
+    <button>Find songs / refresh</button>
+  </form>
+  <p role="status" id="tuning-status"></p>
+  <ul id="tuning-matches"></ul>
+  <h3>Tagged songs</h3>
+  <ol id="tuning-jobs"></ol>
 </section>
 <section class="card">
   <h2>Automatic lyrics</h2>
@@ -169,4 +193,4 @@
 <div class="card"><h2>YouTube downloads</h2>
 <button id="update-downloader">Update yt-dlp</button>
 <p id="update-status" role="status" class="muted">Finish downloads and searches before updating.</p></div><section id="mac-audio" hidden><div class="card"><h2>Mac Bluetooth controls</h2><p>Use System default above to follow the Mac output. Selecting a paired device here changes the system output and starts a connection test.</p><p id="speaker-status" class="muted">Loading…</p><div class="row"><button id="refresh">Refresh paired devices</button><select id="output" aria-label="Mac system output"><option value="">Match the Bluetooth device name</option></select></div></div><div class="card"><h2>Previously paired devices</h2><div id="devices"><div class="skeleton" aria-hidden="true"></div><div class="skeleton" aria-hidden="true"></div></div><p id="action-status" class="muted"></p></div></section></section></main>
-<script src="{{ url_for('static', filename='tool_nav.js',v='15.0') }}"></script><script src="{{ url_for('static',filename='admin.js',v='updates22') }}"></script><script src="/static/output.js"></script><script src="/static/room.js?v=3"></script><script src="/static/host_audio.js"></script></body></html>
+<script src="{{ url_for('static', filename='tool_nav.js',v='15.0') }}"></script><script src="/static/socket.io.min.js"></script><script src="{{ url_for('static',filename='admin.js',v='artwork23') }}"></script><script src="/static/tuning.js?v=1"></script><script src="/static/output.js"></script><script src="/static/room.js?v=3"></script><script src="/static/host_audio.js"></script></body></html>

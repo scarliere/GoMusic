@@ -213,7 +213,7 @@ def create_app(data_dir: Path | None = None, testing: bool = False, *,
     )
     register_updates(app, store, require_host_admin, root, port, restarting, access, download_manager)
     register_restart(app, socketio, require_host_admin, restarting, access, download_manager)
-    register_lyrics(app, socketio, store, music_dir, request_is_host, lyric_worker)
+    register_lyrics(app, socketio, store, music_dir, request_is_host, lyric_worker, require_host_admin)
     register_history(app, store, request_is_host)
     register_playlists(app, socketio, store, request_is_host)
     register_prayer_routes(app, socketio, store, prayer_scheduler, request_is_host)

@@ -721,7 +721,7 @@ class Artwork:
                      lookup["_result"], "\n".join(lookup["_steps"]), album_due, retry))
                 db.execute("DELETE FROM artwork_log WHERE id<=?", (entry.lastrowid - 1000,))
             affected = [r[0] for r in db.execute("SELECT track_id FROM covers WHERE key=?", (key,))] if images else [track_id]
-        if key or row["key"]:
+        if key or row["key"] or retry == -1:
             for affected_id in affected:
                 self.socket.emit("artwork_changed", affected_id)
         return True
@@ -768,6 +768,16 @@ class Artwork:
                 ORDER BY id DESC LIMIT 50""", (before, before, query, query, query, query))
             return [dict(row) for row in rows]
 
+    @staticmethod
+    def next_delay(db):
+        due = db.execute("""
+            SELECT MIN(deadline) FROM (
+                SELECT MIN(due) AS deadline FROM available_covers
+                UNION ALL
+                SELECT MIN(album_due) FROM available_tracks WHERE album=''
+            )""").fetchone()[0]
+        return None if due is None else max(0, due - time.time())
+
     def progress(self):
         with self.store.connect() as db:
             counts = dict(db.execute("""
@@ -776,6 +786,7 @@ class Artwork:
                        COUNT(*) FILTER (WHERE source='missing') missing,
                        COUNT(*) FILTER (WHERE source!='missing' AND due>?) delayed
                 FROM available_covers""", (time.time(),)).fetchone())
+            counts["next_check"] = self.next_delay(db)
             counts["albums_pending"] = db.execute(
                 "SELECT COUNT(*) FROM available_tracks WHERE album='' AND album_due<=?", (time.time(),)
             ).fetchone()[0]
@@ -836,9 +847,12 @@ class Artwork:
                 if self.process():
                     time.sleep(.15)
                     continue
+                with self.store.connect() as db:
+                    delay = self.next_delay(db)
             except Exception:
                 LOG.exception("Artwork worker failed")
-            self.wake.wait(60)
+                delay = 60
+            self.wake.wait(None if delay is None else max(1, delay))
 
     def register(self, app):
         @app.get("/api/tracks/<int:track_id>/artwork")

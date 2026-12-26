@@ -158,6 +158,20 @@ class ArtTests(unittest.TestCase):
         self.assertIsNone(self.art.next_track())
         self.assertEqual([r["id"] for r in self.store.queue()],order[::-1])
 
+    def test_idle_deadline_and_new_track_wakeup(self):
+        self.edit("upload", picture("red"))
+        self.assertIsNone(self.art.progress()["next_check"])
+        self.assertFalse(self.art.process())
+        track = self.store.add_track("New", "Artist", "new.mp3")
+        self.art.new_track(track)
+        self.assertTrue(self.art.wake.is_set())
+        self.assertEqual(self.art.progress()["next_check"], 0)
+        self.assertEqual(self.art.next_track()["id"], track)
+        self.art.save(track, "missing", retry=2000, album_due=1500)
+        with patch("gomusic.core.library.artwork.time.time", return_value=1000):
+            self.assertEqual(self.art.progress()["next_check"], 500)
+            self.assertIsNone(self.art.next_track())
+
     def test_admin_artwork_progress(self):
         path = "/api/admin/artwork"
         self.assertEqual(self.client.get(path).status_code,401)

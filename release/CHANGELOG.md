@@ -2,6 +2,16 @@
 
 All notable GoMusic changes are recorded here. Versions follow [GoMusic's `X.Y.Z` policy](VERSIONING.md).
 
+## [0.24.0] - 2026-12-27
+
+- Admin > Lyric tuning adds an optional stable-ts test module. Follow the one-time setup instructions on the host, search for a song with saved timed lyrics, and select Tag for tuning. No automatic alignment or library scan. Only one song runs at a time.
+- Open Review timing and choose the test suggestion in Lyrics source. Compare it with the saved version before saving. Unreliable results are possible, especially for repeated lines. Saving replaces the room selection and preserves the original .lrc file. Restarting clears the temporary queue and suggestions.
+- Artwork status polling pauses when idle. New songs, edits and scheduled retries wake processing. Album identification can continue even when covers are complete.
+- More room for descending letters in fullscreen titles, queue, footer, search and other labels. Reload connected displays after restarting.
+- Compatible with 0.23.0. No migration or required runtime changes. The optional provider needs a separate Python environment, FFmpeg and local model weights. Verify Admin, lyric preview and fullscreen after restart. The provider environment is separate from GoMusic backups and updates.
+- Signed Stable updates support Windows Portable with adjacent Data and compatible installed virtual environments on Windows, macOS and Linux. Keep enough free space for a complete room backup.
+- For manual upgrades stop GoMusic and back up the application and room. Windows Setup and fallback storage lack the portable layout. Rerun Setup or extract Portable and retain the existing data path. Source checkouts, installations without a trusted key, and unsupported runtimes require manual installation from the versioned Source archive using the platform guide. Restart and verify Admin, the library and playback. To roll back, stop GoMusic and restore the previous program and matching room backup.
+
 ## [0.23.0] - 2026-12-26
 
 - A browser manually assigned playback in Admin can show the same join QR as the host in Fullscreen. Enable Show room join QR code in Admin. The invitation contains the LAN URL only. Guests still need the room PIN when enabled.

@@ -2,6 +2,10 @@
 
 This is the narrative record of how GoMusic evolves. The changelog answers *what shipped*; this journal records *why it changed, how compatibility was protected, and what operators should observe after upgrading*.
 
+## 0.24.0 - 2026-12-27
+
+Synthetic timing trials showed that recognizers can misplace whole verses. GoMusic therefore runs stable-ts only for individually tagged songs and keeps suggestions separate until review. Existing automatic LRCLIB behavior is independent. The optional environment lives outside the installation. Hosts without it retain their current workflow and both supported signed update paths. Saving uses the existing lyric edit format, so no migration is needed. Finish reviews before updating. After restart check an idle artwork panel, a title containing g and q, and the tuning panel. To roll back stop the host and restore 0.23.0 and its matching backup. Unused model files may remain outside the room.
+
 ## 0.23.0 - 2026-12-26
 
 A TV assigned playback can now invite listeners while the host runs elsewhere. The server checks the current assignment on the playback connection before sending the QR. The host HTTP route stays restricted and automatic succession grants no QR access. The existing Admin toggle controls both displays. After restart, reload the TV browser and check the invitation before and after handoff. No room migration is needed. For rollback stop GoMusic and restore 0.22.1 with its room backup.

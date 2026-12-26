@@ -237,6 +237,9 @@ socket.on('connect_error',error=>{
 });
 socket.on('disconnect',()=>{stopMaster();queueReady=false;queue=[];remotePlayback=null;$('#auto-dj').disabled=true;$('#ownership').classList.remove('master');$('#ownership-message').textContent='Disconnected — waiting to rejoin…'});
 socket.on('connect',async()=>{
+  for(const frame of toolFrames.values()){
+    if(frame.dataset.ready)frame.contentWindow.refreshArtworkProgress?.();
+  }
   if(!registered)return;
   try{
     const response=await fetch('/api/version',{cache:'no-store',signal:AbortSignal.timeout(3000)});

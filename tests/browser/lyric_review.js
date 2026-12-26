@@ -24,7 +24,7 @@ async function api(url,options){
     saved=JSON.parse(options.body);
     return {...state,status:'Verified',lines:choice.lines};
   }
-  return {...state,automatic:{score:78,delta:6,reason:'check timing',key:'temporary',choice}};
+  return {...state,tuning:{label:"stable-ts",key:"job1",lines:[[1500,"Tuned"]]},automatic:{score:78,delta:6,reason:'check timing',key:'temporary',choice}};
 }
 vm.runInNewContext(fs.readFileSync('gomusic/web/static/lyric_editor.js','utf8'),{
   document,window:{parent:{}},location:{search:'?lyrics=9'},URLSearchParams,api,
@@ -35,6 +35,9 @@ async function check(){
   assert.match(get('warning').textContent,/78 points .*6s difference/);
   assert.equal(get('source').value,'saved');
   assert.equal(get('save').disabled,true);
+  get('source').value='tuning';
+  get('source').onchange();
+  assert.equal(get('line').textContent,'Tuned');
   get('source').value='0';
   get('source').onchange();
   assert.equal(get('line').textContent,'Start');

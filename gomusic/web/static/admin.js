@@ -48,7 +48,18 @@ async function refreshDiagnostics(){
 }
 playbackLog.ontoggle=refreshDiagnostics;
 document.addEventListener('visibilitychange',refreshDiagnostics);
-let artTimer,artRequest,artBefore;
+let artTimer,artRequest,artBefore,artActive=false;
+function refreshArtwork(){
+  if(artActive||document.hidden||$('#controls').hidden||window.frameElement?.hidden)return;
+  artActive=true;
+  clearTimeout(artTimer);
+  artTimer=setTimeout(refreshArtworkProgress,250);
+}
+addEventListener('gomusic-library',refreshArtwork);
+if(!window.frameElement){
+  const updates=io();
+  for(const event of ['connect','library_changed','artwork_changed'])updates.on(event,refreshArtwork);
+}
 const artHistory=$('#art-history'),artSearch=$('#art-search');
 function renderArtworkLog(entries){
   const list=$('#art-events');
@@ -96,7 +107,9 @@ artSearch.oninput=()=>{
   artTimer=setTimeout(refreshArtworkProgress,250);
 };
 function stopArtworkUpdates(){
+  artActive=false;
   clearTimeout(artTimer);
+  artTimer=null;
   artRequest?.abort();
 }
 async function refreshArtworkProgress(){
@@ -124,13 +137,21 @@ async function refreshArtworkProgress(){
       stats.missing?'Missing covers retry weekly. You can also use Fix Metadata.':'Up to date.';
     activity.textContent=stats.available?(stats.online?'':'Online searches disabled. ')+state:
       'Artwork processing unavailable. Install Pillow and restart GoMusic.';
+    if(!stats.available||artActive)return;
+    artActive=Boolean(stats.current||stats.pending||stats.albums_pending||stats.next_check===0);
+    if(!artActive){
+      if(stats.next_check!=null){
+        artTimer=setTimeout(refreshArtworkProgress,Math.min(2147483647,stats.next_check*1000+1000));
+      }
+      return;
+    }
   }catch(error){
     if(request.signal.aborted)return;
     if(error.status===401||error.status===403){showAdmin(false);return}
     if(artHistory.open)$('#art-log-status').textContent='Could not refresh the log. Retrying...';
     activity.textContent='Unable to refresh artwork counts. Retrying…';
   }
-  artTimer=setTimeout(refreshArtworkProgress,5000);
+  if(!artTimer)artTimer=setTimeout(refreshArtworkProgress,5000);
 }
 document.addEventListener('visibilitychange',refreshArtworkProgress);
 let lyricRequest=0;
