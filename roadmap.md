@@ -1,6 +1,6 @@
 # GoMusic roadmap
 
-**Stable** 0.19.0 · **Next priority** [Artwork and lyrics](#next-session) · **Last updated** 2026-12-26
+**Stable** 0.20.0 · **Next priority** [Artwork and lyrics](#next-session) · **Last updated** 2026-12-26
 
 Fullscreen Now Playing, first-run setup, local synchronized lyrics and listening charts are implemented on the development branch. Physical display and native host verification remain open. Version targets are provisional.
 
@@ -10,7 +10,7 @@ Agents must read this file before every task and update it before finishing, fol
 
 | Order | Focus | Outcome |
 | --- | --- | --- |
-| Next session | [Artwork and lyrics](#next-session) | Verify the recording version fix and automatic lyric selection together before release. |
+| Next session | [Artwork and lyrics](#next-session) | Check automatic lyrics and recording versions on live hosts. |
 | 1. Immediate | [Database reliability](#database-reliability) | Close SQLite handles predictably and protect shared edits. |
 | 2. High | [Live verification](#outstanding-live-verification) and host support | Confirm playback recovery, artwork and UI behavior on real devices. |
 | 3. High | [Backend structure](#backend-structure) | Keep route and storage boundaries stable during native checks. |
@@ -23,14 +23,14 @@ This order guides scheduling. Continue cross-platform checks and documentation w
 
 ## Next session
 
-- [x] Fix artwork matching for featured credits before version labels. Remembering Sunday (ATL's Version) resolves to The Forever Sessions, Vol. 1 on Deezer and iTunes. The original recording has almost the same duration and must remain separate. Tested locally, unreleased.
+- [x] Fix artwork matching for featured credits before version labels. Remembering Sunday (ATL's Version) resolves to The Forever Sessions, Vol. 1 on Deezer and iTunes. The original recording has almost the same duration and must remain separate. Released in 0.20.0.
 - [x] Implement [automatic lyric selection](#automatic-lyric-selection) below. Reuse the recording version and guest checks. Add a Remembering Sunday regression test for lyrics that rejects the original even when timing matches. Preserve saved choices, local LRC files and offsets.
 - [x] Verify both changes together and include them in 0.20.0.
-- [ ] Publish stable 0.20.0 and verify signed downloads (in progress).
+- [x] Publish stable 0.20.0 and verify signed downloads.
 
 ## Automatic lyric selection
 
-Implemented on the development topic branch. Stable 0.19.0 does not include these changes. Native and live checks remain open.
+Released in stable 0.20.0. Native and live checks remain open.
 
 - [x] Protect local LRC files, manual replacements, verified lyrics, timing offsets and Needs correction decisions. Recheck edits, file identity and current metadata before writing. Respect the Admin online setting and cancellation.
 - [x] Try exact title and artist with resolved album and duration, then without album. Fall back to the editor's broader search. Normalize punctuation, Unicode, featured credits, collaborations and editions. Reject conflicting artists, alternate recordings, instrumentals and invalid or unusable synced lines.
@@ -38,7 +38,7 @@ Implemented on the development topic branch. Stable 0.19.0 does not include thes
 - [x] Keep two seconds as high confidence. Require strong metadata through five seconds, stronger confirmation and a warning through eight, and manual review beyond eight. Validate timestamp order and coverage. Never change audio or timing to fit a result.
 - [x] Persist a deduplicated queue for missing lyrics on upgrade, uploads, imports and downloads. Resume after restart. Retry after metadata correction or album discovery. Prioritize current playback, queued songs and manual requests. Share request spacing and cooldowns. Honor Retry-After on 429, retry 503 after one hour, network errors after 30 minutes and misses after seven days.
 - [x] Add Admin counts, retry missing, review uncertain matches and searchable sanitized logs with provider, attempts, rejection reasons, timing difference, confidence and next retry. Keep manual selection available.
-- [x] Test with disposable rooms and synthetic fixtures, including stale results, concurrent edits, retries, restarts and review UI. Update affected guides. Track native checks separately. Stable release requested on 2026-12-26.
+- [x] Test with disposable rooms and synthetic fixtures, including stale results, concurrent edits, retries, restarts and review UI. Update affected guides. Track native checks separately. Published on 2026-12-26.
 
 - [ ] On Windows, macOS and Linux, verify upgrade backfill and offline recovery with an authorized test library. Check real LRCLIB match quality, Admin review and playback refresh on a host and phone.
 
@@ -229,7 +229,7 @@ Implemented and tested locally. Online matching and live device verification rem
 
 ## Work log
 
-- **2026-12-26** - Preparing stable 0.20.0. Version files, download links, changelog and upgrade journal updated. Final tests, packaging and publication in progress. Production host details pending.
+- **2026-12-26** - Published [stable 0.20.0](https://github.com/scarliere/GoMusic/releases/tag/v0.20.0) at 389c3a4 as GitHub Latest. Windows passed 239 tests, 15 subtests, 14 Node simulations and disposable restart/restore. Verified the portable signature, simulated 0.19.0 migration and forced rollback, five uploaded digests, public range downloads and live Stable discovery from 0.19.0. Hosted Windows and Linux passed. macOS queued at publication. Setup installation and physical playback untested. Production Mac upgrade pending host and install path.
 
 - **2026-12-26** - Implemented automatic lyric ranking, persistent backfill, retry policies and Admin review on feature/album-art-providers. Updated the three guides. Windows disposable rooms and mocked providers passed 239 Python tests and 15 subtests including Remembering Sunday, concurrent edits and restart recovery. All 14 Node simulations passed. Admin retains the latest outcome per track. Live provider, browser, native macOS/Linux and multi-device checks remain open. Unreleased.
 
