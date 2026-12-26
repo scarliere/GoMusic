@@ -255,7 +255,7 @@ Implemented and tested locally. Online matching and live device verification rem
 
 ## Work log
 
-- **2026-12-27** - Preparing 0.25.0 with Admin dependency setup and verified readiness. Clean Windows x64 setup through the authenticated endpoint installed Python, CPU packages, FFmpeg and model weights in isolation. No automatic tags. One synthetic song reached review. Headless Edge with simulated responses verified progress, disabled tagging and Ready. Native macOS, Linux, Windows Setup and human vocals remain open.
+- **2026-12-27** - Published 0.25.0 as GitHub Latest with Admin dependency setup and verified readiness. Windows passed 279 tests, 15 subtests, 15 Node simulations and isolated room restart checks. Verified manual and managed setups offline, Portable with bundled FFmpeg, both signed 0.24.0 upgrades with simulated downloads and forced rollback, live Stable discovery, ten asset digests and public range checks. Hosted Linux passed, Windows and macOS pending at publication. Clean Windows x64 setup through the authenticated endpoint installed Python, CPU packages, FFmpeg and model weights in isolation. No automatic tags. One synthetic song reached review. Headless Edge with simulated responses verified progress, disabled tagging and Ready. Native macOS, Linux, Windows Setup and human vocals remain open.
 
 - **2026-12-27** - Prioritized one-click lyric tuning dependency setup for the next session. Checked the 0.24.0 readiness logic and documented platform detection, selective downloads, verification, tagging safeguards and acceptance tests. Planning only. Implementation and native verification remain open.
 
