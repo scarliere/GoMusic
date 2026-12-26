@@ -8,6 +8,7 @@ from flask import abort, jsonify, render_template, request, send_from_directory
 
 from gomusic.core.library.artist_cache import catalog_video_match, resolve_artist, resolve_title_from_cache
 from gomusic.core.library.albums import album_tags
+from gomusic.core.library.artwork import suggested_title
 from gomusic.core.library.files import file_key, inspect_mp3, safe_filename
 from gomusic.core.library.resolver import resolve as resolve_metadata, write_tags
 
@@ -66,12 +67,19 @@ def register_library(app, socketio, store, music_dir, playback_room, artwork, ac
         return save_metadata(track, resolution.title, resolution.artist, resolution.source, resolution.confidence,
                              album=resolution.album or None, album_artist=resolution.album_artist)
 
+    def with_suggestions(rows):
+        for row in rows:
+            if title := suggested_title(row["title"]):
+                row["suggested_title"] = title
+        return rows
+
     @app.get("/library/edit")
     def edit_library():
         unresolved = store.needs_review()
         unresolved_ids = {track["id"] for track in unresolved}
         resolved = [track for track in store.tracks() if track["id"] not in unresolved_ids]
-        return render_template("edit_library.html", unresolved=unresolved, resolved=resolved,
+        return render_template("edit_library.html", unresolved=with_suggestions(unresolved),
+                               resolved=with_suggestions(resolved),
                                show_admin=request_is_host())
 
     @app.get("/api/tracks")
@@ -84,14 +92,14 @@ def register_library(app, socketio, store, music_dir, playback_room, artwork, ac
                 abort(400)
             return jsonify([row["id"] for row in store.tracks(*args, ids_only=True, focus=focus)])
         if "limit" not in request.args:
-            return jsonify(store.tracks(*args))
+            return jsonify(with_suggestions(store.tracks(*args)))
         limit = request.args.get("limit", 0, type=int)
         offset = request.args.get("offset", 0, type=int)
         focus = request.args.get("focus", 0, type=int)
         if not (1 <= limit <= 200 and 0 <= offset < 2**63 and 0 <= focus < 2**63):
             abort(400)
         rows = store.tracks(*args, limit=limit + 1, offset=offset, focus=focus)
-        return jsonify(tracks=rows[:limit], more=len(rows) > limit)
+        return jsonify(tracks=with_suggestions(rows[:limit]), more=len(rows) > limit)
 
     @app.post("/api/tracks")
     def upload_track():

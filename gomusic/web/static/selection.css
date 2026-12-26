@@ -26,6 +26,8 @@
   #selection-options:not([hidden])~#tracks{padding-bottom:145px}
 }
 
+.track .title-suggestion{background:#143d32;color:#aaf3cf;border:1px solid #326d58;border-radius:20px;padding:4px 10px;margin-top:4px;font-size:12px;cursor:pointer}
+.track .title-suggestion:hover,.track .title-suggestion:focus-visible{border-color:var(--green)}
 .track .duration-warning {
   display:block;width:fit-content;max-width:100%;margin-top:4px;padding:2px 8px;
   border-radius:12px;background:#493619;color:#ffe2a1;font-size:12px;white-space:normal;

@@ -2,6 +2,14 @@
 
 This is the narrative record of how GoMusic evolves. The changelog answers *what shipped*; this journal records *why it changed, how compatibility was protected, and what operators should observe after upgrading*.
 
+## 0.21.0 - 2026-12-26
+
+Catalogs may put an artist version in parentheses where the library uses a dash. The shared matcher now recognizes both. Use the Title suggestion pill to review a proposed spelling and Save only if appropriate. Existing tags stay unchanged until then. The prayer timetable follows room events and refreshes at schedule boundaries.
+
+The 0.20.0 updater still shows its existing download message during this upgrade. Subsequent updates from 0.21.0 show measured download progress and restart status. No schema migration is required. Keep space for a full backup. Windows Portable with adjacent Data and supported installed virtual environments on Windows, macOS and Linux can use Admin > GoMusic updates > Stable. The signed app1 archive replaces only the installed package and requires the existing runtime and dependencies.
+
+For manual upgrades stop the host and back up the application and the entire room, including hidden files. Run Windows Setup again or extract the portable ZIP into a fresh folder and copy the stopped Data directory if using adjacent storage. Keep fallback data in its original location. For source installations extract the full versioned source archive, follow the existing platform install guide and retain the room path. Restart the service, confirm 0.21.0, inspect a suggested title and verify playback. For rollback stop GoMusic and restore both the old program and its matching room backup before restarting.
+
 ## 0.20.0 - 2026-12-26
 
 A similar duration can hide a different recording. Artwork and lyrics now check version labels and featured credits together. Automatic lyrics also check cue order and coverage. Ambiguous choices stay in the editor for review.

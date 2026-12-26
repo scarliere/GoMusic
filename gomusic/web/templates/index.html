@@ -19,7 +19,7 @@
     #resume-audio{margin:0 0 14px}
   </style>
   <link rel="stylesheet" href="{{ url_for('static',filename='history.css',v='stats1') }}">
-<link rel="stylesheet" href="/static/host_audio.css"><link rel="stylesheet" href="/static/display.css?v=1">  <link rel="stylesheet" href="/static/selection.css?v=duration1">
+<link rel="stylesheet" href="/static/host_audio.css"><link rel="stylesheet" href="/static/display.css?v=1">  <link rel="stylesheet" href="/static/selection.css?v=titles1">
 </head>
 <body class="player-shell" data-version="{{ version }}">
   {% from '_sidebar.html' import sidebar %}{{ sidebar('home', true, show_admin, true) }}
@@ -84,16 +84,16 @@
   <script src="{{ url_for('static', filename='Sortable.min.js', v='1.15.7') }}"></script>
   <script src="/static/output.js"></script>
   <script>window.name='gomusic-player';</script>
-  <script src="{{ url_for('static',filename='navigation.js',v='15.2') }}"></script>
+  <script src="{{ url_for('static',filename='navigation.js',v='titles1') }}"></script>
   <script src="{{ url_for('static', filename='history.js',v='stats1') }}"></script>
   <script src="/static/player-state.js?v=ownership2"></script>
-  <script src="/static/library.js?v=album1"></script>
+  <script src="/static/library.js?v=titles1"></script>
   <script src="/static/queue.js?v=display1"></script>
   <script src="/static/auto-dj.js?v=display1"></script>
   <script src="/static/devices.js?v=display1"></script>
   <script src="/static/lyrics.js?v=6"></script>
   <script src="/static/selection.js"></script>
-  <script src="/static/app.js?v=prayer1"></script>
+  <script src="/static/app.js?v=prayer2"></script>
   <script src="/static/display.js?v=2"></script>
 {% if audio_setup %}<script src="/static/host_audio.js"></script>{% endif %}
 </body></html>

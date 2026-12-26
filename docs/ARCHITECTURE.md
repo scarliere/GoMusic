@@ -81,7 +81,7 @@ The installer bundles the same verified Runtime as the portable ZIP. Start short
 
 ## Application updates
 
-Each non-test host starts one background release checker. Only the channel selection is persisted as `updates.channel` in the room. Checking is independent of playback and yt-dlp updates. The 0.17.0 public key is empty, so every install request is refused. Development trees, unsupported layouts and releases without compatible assets require manual upgrades.
+Each non-test host starts one background release checker. Only the channel selection is persisted as `updates.channel` in the room. Checking is independent of playback and yt-dlp updates. The updater checks the pinned signing key. During installation the worker reports the current stage and archive byte counts in memory. Status reads remain available while the install request holds the update lock. Development trees, unsupported layouts and releases without compatible assets require manual upgrades.
 
 For writable Windows portable copies with adjacent Data, a separate copy of Python replaces Runtime, both launchers, LICENSE.txt and READ ME FIRST.txt from a signed full ZIP. Setup and LOCAL fallback rooms are excluded. Dedicated virtual environments use application-only updates. It stages beside the installed package, retains the previous code and copies the entire stopped room to a private sibling backup before starting the candidate. A failed startup triggers restoration. Allow space for another full room and protect backups like the original. Only full portable updates can replace runtime dependencies. Verify service supervision, locked files, disk exhaustion, interrupted upgrades and recovery on each OS before enabling it.
 

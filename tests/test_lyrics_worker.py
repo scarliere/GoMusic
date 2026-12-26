@@ -132,11 +132,17 @@ RECORD = dict(trackName="Song", artistName="Artist", duration=180, albumName="Al
               syncedLyrics="[00:01]Start\n[02:30]End")
 
 
-def test_remembering_sunday():
-    track = dict(title="Remembering Sunday feat. Lindsey Stirling & Lisa Gaskarth (ATL\u2019s Version)",
+@pytest.mark.parametrize("title", [
+    "Remembering Sunday feat. Lindsey Stirling & Lisa Gaskarth (ATL\u2019s Version)",
+    "Remembering Sunday (feat. Lindsey Stirling & Lisa Gaskarth) - ATL's Version",
+])
+def test_remembering_sunday(title):
+    track = dict(title=title,
                  artist="All Time Low", duration=180)
     original = dict(RECORD, trackName="Remembering Sunday", artistName=track["artist"])
     assert rank(track, original)[1] == "recording version mismatch"
+    rerecorded = "Remembering Sunday (feat. Lindsey Stirling & Lisa Gaskarth) [Rerecorded]"
+    assert rank(track, dict(original, trackName=rerecorded))[0]["score"] == 90
     assert rank(track, dict(original, trackName=track["title"]))[0]["score"] == 90
     assert not rank(track, dict(original, trackName=track["title"].replace("Lisa", "Other")))[0]
 

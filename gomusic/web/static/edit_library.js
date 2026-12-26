@@ -50,12 +50,21 @@ document.addEventListener('submit',event=>{
     const title=form.elements.namedItem('title'),artist=form.elements.namedItem('artist');
     const values={title:title.value,artist:artist.value};
     await api('/api/tracks/'+form.dataset.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)});
+    if(values.title!==title.defaultValue)form.querySelector('.title-advice')?.remove();
     title.defaultValue=values.title;
     artist.defaultValue=values.artist;
     status.textContent='Metadata saved.';
   });
 });
 document.addEventListener('click',event=>{
+  if(event.target.matches('.use-title')){
+    const title=event.target.form.elements.namedItem('title');
+    const suggestion=event.target.closest('.title-advice').querySelector('strong').textContent;
+    if(title.value!==title.defaultValue && title.value!==suggestion && !confirm('Replace your unsaved title?'))return;
+    title.value=suggestion;
+    title.focus();
+    return;
+  }
   if(!event.target.matches('.delete-song'))return;
   const form=event.target.closest('.edit-row'),fields=form.elements;
   const title=fields.namedItem('title').value.trim(),artist=fields.namedItem('artist').value.trim();

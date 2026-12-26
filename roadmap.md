@@ -235,6 +235,16 @@ Implemented and tested locally. Online matching and live device verification rem
 
 ## Work log
 
+- **2026-12-26** - Preparing stable 0.21.0. No dependency, runtime or launcher changes since 0.20.0. Both signed formats eligible. Release tests, packaging and publication in progress.
+
+- **2026-12-26** - Added a Home title suggestion pill and a Fix Metadata preview for dash-separated recording versions and unbracketed featured credits before versions. Suggestions preserve names and require Save. Updated the feature and data flow guides. Windows passed 262 Python tests, 15 subtests, 15 Node simulations and diff checks. Unreleased. Real browser layouts and native macOS/Linux checks remain open.
+
+- **2026-12-26** - Fixed track #33's dash-separated ATL's Version suffix in shared artwork and lyric matching. Reproduced 19 failing cases before the fix. Windows passed 157 album, artwork and lyric tests with both supplied catalog labels and original-recording guards. Updated feature and data flow guides. Unreleased. No live lookup, room edits or native Mac/Linux checks.
+
+- **2026-12-26** - Removed the player 30-second prayer status poll. Join and reconnect still read room status. Socket events reschedule visible timetable refreshes at the next prayer or midnight. Admin off cancels the timer. Updated data flow and feature checks. Windows passed 14 Node simulations and 19 focused Python tests with 11 subtests. Unreleased. Live browser logs and native Mac/Linux remain unchecked.
+
+- **2026-12-26** - Added Admin in-app update progress for both package formats. Download bytes and percentages use the response size when available. Verification, extraction and restart use an indeterminate bar. Updated all three guides. Windows passed 15 focused Python tests, 7 subtests and 14 Node simulations, including unknown size, failed verification and restart recovery. Unreleased. Check real downloads, browser reconnection and native host behavior on Windows, macOS and Linux before release.
+
 - **2026-12-26** - Added the standing in-app and manual upgrade requirements to the release checklist. Checked the current updater formats and roadmap link. Documentation only. No runtime changes or release. Platform eligibility remains to be verified for each build.
 
 - **2026-12-26** - Removed direct production Mac deployment from the release workflow at the owner's request. Checked the updater and 0.20.0 assets. Only Windows portable has a signed in-app package for this release. No host changes or runtime tests. Native macOS verification remains open.

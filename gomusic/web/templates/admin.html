@@ -6,7 +6,7 @@
 #duplicate-list strong{color:var(--green)}
 #duplicate-list small{display:block;color:var(--muted)}
 #duplicate-list p{margin-top:12px}
-#art-progress{width:100%;accent-color:var(--green);height:14px}
+#art-progress,#release-progress{width:100%;accent-color:var(--green);height:14px}
 :is(#art-counts,#health-counts){display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:12px}
 :is(#art-counts,#health-counts) dt{color:var(--muted)}
 :is(#art-counts,#health-counts) dd{margin:3px 0;font-size:20px;font-variant-numeric:tabular-nums}
@@ -152,6 +152,7 @@
     <button id="release-check">Check now</button>
   </div>
   <p id="release-status" role="status">Checking installed version...</p>
+  <progress id="release-progress" hidden aria-label="GoMusic update" aria-describedby="release-status"></progress>
   <p id="release-notes" hidden></p>
   <div class="row">
     <a id="release-link" href="https://github.com/scarliere/GoMusic/releases" target="_blank" rel="noopener noreferrer">GitHub releases</a>
@@ -163,4 +164,4 @@
 <div class="card"><h2>YouTube downloads</h2>
 <button id="update-downloader">Update yt-dlp</button>
 <p id="update-status" role="status" class="muted">Finish downloads and searches before updating.</p></div><section id="mac-audio" hidden><div class="card"><h2>Mac Bluetooth controls</h2><p>Use System default above to follow the Mac output. Selecting a paired device here changes the system output and starts a connection test.</p><p id="speaker-status" class="muted">Loading…</p><div class="row"><button id="refresh">Refresh paired devices</button><select id="output" aria-label="Mac system output"><option value="">Match the Bluetooth device name</option></select></div></div><div class="card"><h2>Previously paired devices</h2><div id="devices"><div class="skeleton" aria-hidden="true"></div><div class="skeleton" aria-hidden="true"></div></div><p id="action-status" class="muted"></p></div></section></section></main>
-<script src="{{ url_for('static', filename='tool_nav.js',v='15.0') }}"></script><script src="{{ url_for('static',filename='admin.js',v='lyrics2') }}"></script><script src="/static/output.js"></script><script src="/static/room.js?v=3"></script><script src="/static/host_audio.js"></script></body></html>
+<script src="{{ url_for('static', filename='tool_nav.js',v='15.0') }}"></script><script src="{{ url_for('static',filename='admin.js',v='update-progress1') }}"></script><script src="/static/output.js"></script><script src="/static/room.js?v=3"></script><script src="/static/host_audio.js"></script></body></html>

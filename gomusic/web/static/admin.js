@@ -177,18 +177,41 @@ async function lyricsSettings(event){
   }finally{input.disabled=false}
 }
 addEventListener('room-admin',lyricsSettings);
-let releaseTimer;
-async function softwareUpdates(manual=false){
+let releaseTimer,releaseRequest=0,installing=false,restartTarget,restartStarted;
+function stopReleasePolling(){
   clearTimeout(releaseTimer);
+  releaseRequest++;
+}
+function showUpdateProgress({stage,received=0,total=0}){
+  const bar=$('#release-progress');
+  bar.hidden=false;
+  if(total>0 && received<=total){
+    bar.max=total;
+    bar.value=received;
+    stage+=' - '+Math.floor(received*100/total)+'%';
+  }else bar.removeAttribute('value');
+  if(received)stage+=' ('+(received/1048576).toFixed(1)+' MiB received)';
+  $('#release-status').textContent=stage;
+}
+async function softwareUpdates(manual=false){
+  stopReleasePolling();
+  const request=releaseRequest;
   const status=$('#release-status'),check=$('#release-check'),channel=$('#release-channel');
   const install=$('#release-install'),notes=$('#release-notes'),later=$('#release-later');
   check.disabled=channel.disabled=install.disabled=true;
-  later.hidden=notes.hidden=true;
   if(manual)status.textContent='Checking GitHub...';
+  later.hidden=notes.hidden=true;
   try{
     const result=await api('/api/admin/updates',manual?{
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({channel:channel.value})
     }:{});
+    if(request!==releaseRequest)return;
+    if(result.progress || installing){
+      showUpdateProgress(result.progress||{stage:'Preparing update'});
+      releaseTimer=setTimeout(()=>softwareUpdates(),750);
+      return;
+    }
+    $('#release-progress').hidden=true;
     const release=result.release;
     channel.value=result.channel;
     const key='gomusic-remind-'+release.version;
@@ -196,6 +219,11 @@ async function softwareUpdates(manual=false){
     const message=result.error || (result.checking?'Checking GitHub...':
       show?'Version '+release.version+' available.':release.version?'Reminder set.':'No newer release on this channel.');
     status.textContent='Installed '+result.installed+' - '+message;
+    if(restartTarget){
+      status.textContent=result.installed===restartTarget?'Updated to GoMusic '+result.installed+'.':
+        'Update not applied. Still running GoMusic '+result.installed+'.';
+      restartTarget=null;
+    }
     notes.hidden=later.hidden=!show;
     notes.textContent=release.notes||'';
     $('#release-link').href=show?release.url:result.releases;
@@ -204,38 +232,58 @@ async function softwareUpdates(manual=false){
       'Manual upgrade required. This build has no trusted signing key. Stop GoMusic and back up the entire room before updating.':
       result.enabled && result.portable?'The signed portable update backs up Data and restarts GoMusic. Keep the drive connected.':
       result.enabled?'Updating interrupts playback and backs up the room.':'Use the manual upgrade guide if no compatible signed update is offered.';
-    install.disabled=!show || !result.enabled;
+    install.disabled=!show || !result.enabled || Boolean(result.checking);
     later.onclick=()=>{
       localStorage.setItem(key,String(Date.now()+86400000));
       softwareUpdates();
     };
     install.onclick=async()=>{
       if(!confirm('Stop playback, back up the room and restart into GoMusic '+release.version+'?'))return;
-      clearTimeout(releaseTimer);
+      stopReleasePolling();
+      installing=true;
+      later.hidden=true;
       check.disabled=channel.disabled=later.disabled=install.disabled=true;
-      status.textContent='Downloading and verifying...';
+      showUpdateProgress({stage:'Preparing update'});
+      releaseTimer=setTimeout(()=>softwareUpdates(),500);
       try{
         await api('/api/admin/updates/install',{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({version:release.version,interrupt:true})});
-        status.textContent='Restarting... Check the installed version after the room returns.';
-        releaseTimer=setTimeout(()=>softwareUpdates(),5000);
+        stopReleasePolling();
+        restartTarget=release.version;
+        restartStarted=Date.now();
+        if($('#controls').hidden)return;
+        showUpdateProgress({stage:'Backing up the room and restarting GoMusic'});
+        releaseTimer=setTimeout(()=>softwareUpdates(),3000);
       }catch(error){
+        stopReleasePolling();
+        $('#release-progress').hidden=true;
+        if($('#controls').hidden)return;
         status.textContent=error.message;
+        later.hidden=notes.hidden=false;
         check.disabled=channel.disabled=install.disabled=false;
         releaseTimer=setTimeout(()=>softwareUpdates(),60000);
-      }finally{later.disabled=false}
+      }finally{installing=false;later.disabled=false}
     };
     releaseTimer=setTimeout(()=>softwareUpdates(),result.checking?2000:60000);
   }catch(error){
+    if(request!==releaseRequest)return;
+    if(installing || (restartTarget && Date.now()-restartStarted<120000 && error.status!==401)){
+      showUpdateProgress({stage:installing?'Waiting for download status':'Waiting for GoMusic to restart'});
+      releaseTimer=setTimeout(()=>softwareUpdates(),2000);
+      return;
+    }
+    $('#release-progress').hidden=true;
     status.textContent=error.message;
     releaseTimer=setTimeout(()=>softwareUpdates(),30000);
-  }finally{check.disabled=channel.disabled=false}
+  }finally{
+    if(request===releaseRequest && $('#release-progress').hidden)check.disabled=channel.disabled=false;
+  }
 }
 addEventListener('room-admin',()=>softwareUpdates());
-addEventListener('gomusic-hide',()=>clearTimeout(releaseTimer));
+addEventListener('gomusic-hide',stopReleasePolling);
 $('#release-channel').onchange=$('#release-check').onclick=()=>softwareUpdates(true);
 $('#lyrics-settings').onsubmit=lyricsSettings;
-function showAdmin(authenticated){$('#login').hidden=authenticated;$('#controls').hidden=!authenticated;$('#logout').hidden=!authenticated;if(authenticated){window.dispatchEvent(new Event('room-admin'));load();refreshPlayers();refreshArtworkProgress();refreshDiagnostics()}else{clearTimeout(releaseTimer);stopDiagnostics();stopArtworkUpdates();clearLibraryReview();$('#duplicate-status').textContent='Scan to review possible duplicates.'}}
+function showAdmin(authenticated){$('#login').hidden=authenticated;$('#controls').hidden=!authenticated;$('#logout').hidden=!authenticated;if(authenticated){window.dispatchEvent(new Event('room-admin'));load();refreshPlayers();refreshArtworkProgress();refreshDiagnostics()}else{stopReleasePolling();stopDiagnostics();stopArtworkUpdates();clearLibraryReview();$('#duplicate-status').textContent='Scan to review possible duplicates.'}}
 let sessionRequest=0,deviceRequest=0,playersRequest=0;
 async function sessionState(){
   const request=++sessionRequest,check=$('#session-check');

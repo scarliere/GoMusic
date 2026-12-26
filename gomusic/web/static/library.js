@@ -6,9 +6,11 @@ function trackRow(track){
   const details=[track.artist,track.album?.trim(),fmt(track.duration)].filter(Boolean).join(' · ');
   const warning=track.catalog_duration>0
     ? `<span class="duration-warning">Duration mismatch (catalog ${fmt(track.catalog_duration)})</span>`:'';
+  const suggestion=track.suggested_title&&!selecting
+    ? `<button type="button" class="title-suggestion" data-tool-path="/library/edit" data-edit-id="${track.id}">Title suggestion &rsaquo;</button>`:'';
   const tag=selecting?'label':'div';
   const action=selecting?`<input type="checkbox" value="${track.id}" ${selectedSongs.has(track.id)?'checked':''}>`:`<button class="add" data-id="${track.id}">＋ Queue</button>`;
-  return `<${tag} class="track" data-track-id="${track.id}"><track-art class="mini-cover" data-cover-id="${track.id}" data-artist="${esc(track.artist).replaceAll('"','&quot;')}"></track-art><div class="meta"><strong>${esc(track.title)}</strong><small>${esc(details)}</small>${warning}</div>${action}</${tag}>`;
+  return `<${tag} class="track" data-track-id="${track.id}"><track-art class="mini-cover" data-cover-id="${track.id}" data-artist="${esc(track.artist).replaceAll('"','&quot;')}"></track-art><div class="meta"><strong>${esc(track.title)}</strong><small>${esc(details)}</small>${warning}${suggestion}</div>${action}</${tag}>`;
 }
 async function loadTracks(append=false,refresh=false){
   clearTimeout(searchDelay);

@@ -40,7 +40,7 @@ def archive_name(version, portable):
     return f"GoMusic-{version}-{suffix}.zip"
 
 
-def stage_update(releases, version, package, root, *, portable=False):
+def stage_update(releases, version, package, root, *, portable=False, progress=None):
     if not PUBLIC_KEY or root.is_relative_to(package) or package.is_relative_to(root):
         raise ValueError("Unsupported installation")
     with tempfile.TemporaryDirectory(dir=package.parent) as tmp:
@@ -49,11 +49,21 @@ def stage_update(releases, version, package, root, *, portable=False):
             name = archive.name + suffix
             with requests.get(f"{releases}/download/v{version}/{name}", stream=True, timeout=(5, 20)) as r:
                 r.raise_for_status()
+                if progress and not suffix:
+                    size = r.headers.get("Content-Length", "")
+                    total = int(size) if size.isascii() and size.isdecimal() and len(size) <= 10 else 0
+                    if r.headers.get("Content-Encoding") or total > limit:
+                        total = 0
+                    progress("Downloading update", 0, total)
                 with (archive.parent / name).open("xb") as output:
                     for chunk in r.iter_content(65536):
                         if output.tell() + len(chunk) > limit:
                             raise ValueError("Oversized update")
                         output.write(chunk)
+                        if progress and not suffix:
+                            progress("Downloading update", output.tell(), total)
+        if progress:
+            progress("Verifying update")
         verify(archive, archive.with_suffix(".zip.sha256").read_bytes(),
                archive.with_suffix(".zip.sig").read_bytes())
         with ZipFile(archive) as z:
@@ -72,7 +82,11 @@ def stage_update(releases, version, package, root, *, portable=False):
             app = prefix + "Lib/site-packages/gomusic/" if portable else prefix
             if f'__version__ = "{version}"' not in z.read(app + "__init__.py").decode().splitlines():
                 raise ValueError("Wrong application version")
+            if progress:
+                progress("Extracting update")
             z.extractall(tmp)
+            if progress:
+                progress("Preparing restart")
         staged = archive.parent / "staged"
         staged.mkdir()
         (archive.parent / ("GoMusic" if portable else "gomusic")).rename(staged / "candidate")

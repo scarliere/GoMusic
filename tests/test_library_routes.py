@@ -185,3 +185,35 @@ def test_background_selection_skips_manual_and_rejects_overlap(room):
     resolve.assert_called_once()
     assert resolve.call_args.args[0].name == "two.mp3"
     assert client.get(url + "/status").json == {"total": 2, "done": 2, "resolved": 0}
+
+
+@pytest.mark.parametrize("artist", ["All Time Low", "Unknown artist"])
+def test_title_suggestion_is_optional_and_clears_after_save(room, tmp_path, artist):
+    client, _, store = room
+    title = "Remembering Sunday (feat. Lindsey Stirling & Lisa Gaskarth) - ATL's Version"
+    expected = "Remembering Sunday (feat. Lindsey Stirling & Lisa Gaskarth) (ATL's Version)"
+    (tmp_path / "music" / "sample.mp3").touch()
+    key = store.add_track(title, artist, "sample.mp3", 256)
+    if artist != "Unknown artist":
+        store.update_metadata(key, title, artist, "manual", 1)
+    assert client.get("/api/tracks").json[0]["suggested_title"] == expected
+    assert client.get("/api/tracks?limit=1").json["tracks"][0]["suggested_title"] == expected
+    assert client.get("/api/tracks?ids=1").json == [key]
+    page = client.get("/library/edit").get_data(as_text=True)
+    assert page.count("Use suggestion") == 1
+    assert "Lindsey Stirling &amp; Lisa Gaskarth) (ATL&#39;s Version)" in page
+    assert store.track(key)["title"] == title
+    with patch("gomusic.library_routes.write_tags") as write, patch("gomusic.library_routes.resolve_artist") as resolve:
+        resolve.return_value.id = None
+        assert client.patch(f"/api/tracks/{key}", json=dict(title=expected, artist=artist)).status_code == 200
+        write.assert_called_once_with(tmp_path / "music" / "sample.mp3", expected, artist)
+    assert "suggested_title" not in client.get("/api/tracks").json[0]
+    assert "Use suggestion" not in client.get("/library/edit").get_data(as_text=True)
+
+
+def test_conservative_title_suggestions():
+    from gomusic.core.library.artwork import suggested_title
+    assert suggested_title("Song feat. Guest (ATL's Version)") == "Song (feat. Guest) (ATL's Version)"
+    assert suggested_title("Song - Re-recorded") == "Song (Re-recorded)"
+    for title in ("Song", "Song - Live", "Song (feat. Guest) [Rerecorded]", "Song - Live - ATL's Version"):
+        assert suggested_title(title) is None

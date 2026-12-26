@@ -53,7 +53,11 @@ def latest(channel, portable=False):
 def register_updates(app, store, require_admin, root, port, restarting, access, downloads):
     lock = threading.Lock()
     channel = store.setting("updates.channel", "stable")
-    state = dict(release={}, error="", checked=0)
+    state = dict(release={}, error="", checked=0, progress=None)
+
+    def report(stage, received=0, total=0):
+        state["progress"] = dict(stage=stage, received=received, total=total)
+
     package = Path(__file__).resolve().parent
     runtime = Path(sys.executable).resolve().parent
     portable = (os.name == "nt" and runtime.name == "Runtime" and (runtime / "portable.py").is_file()
@@ -106,7 +110,8 @@ def register_updates(app, store, require_admin, root, port, restarting, access, 
                 raise
             check()
         return jsonify(**state, installed=__version__, channel=channel, checking=lock.locked(),
-                       enabled=supported(), signed=bool(PUBLIC_KEY), portable=portable, releases=RELEASES)
+                       enabled=supported(), signed=bool(PUBLIC_KEY), portable=portable,
+                       releases=RELEASES), 200, {"Cache-Control": "no-store"}
 
     @app.post("/api/admin/updates/install")
     def install():
@@ -122,7 +127,9 @@ def register_updates(app, store, require_admin, root, port, restarting, access, 
                 return jsonify(error="Confirm the current release and playback interruption."), 409
             version = body["version"]
             try:
-                worker = stage_update(RELEASES, version, runtime if portable else package, root, portable=portable)
+                report("Fetching checksum and signature")
+                worker = stage_update(RELEASES, version, runtime if portable else package, root,
+                                      portable=portable, progress=report)
             except Exception:
                 app.logger.exception("Could not stage update")
                 return jsonify(error="Download or verification failed. Your installation is unchanged."), 502
@@ -131,6 +138,7 @@ def register_updates(app, store, require_admin, root, port, restarting, access, 
                     shutil.rmtree(worker.parent, ignore_errors=True)
                     return jsonify(error="Wait for searches and downloads to finish."), 409
                 restarting.set()
+                report("Backing up the room and restarting")
 
             def apply():
                 time.sleep(1)
@@ -146,10 +154,13 @@ def register_updates(app, store, require_admin, root, port, restarting, access, 
                                               str(port), version, *sys.orig_argv[1:]])
                 except OSError:
                     shutil.rmtree(worker.parent, ignore_errors=True)
+                    state["progress"] = None
                     restarting.clear()
                     app.logger.exception("Could not start updater")
 
             threading.Thread(target=apply, daemon=True).start()
             return "", 202
         finally:
+            if not restarting.is_set():
+                state["progress"] = None
             lock.release()

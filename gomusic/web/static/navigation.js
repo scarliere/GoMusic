@@ -4,7 +4,7 @@ const toolLayer=document.querySelector('#tools-layer');
 const toolWait=document.querySelector('#tool-wait');
 const toolFrames=new Map();
 const positions=new Map();
-let activePath='/';
+let activePath='/',editId;
 history.scrollRestoration='manual';
 
 function showTool(path){
@@ -18,6 +18,12 @@ function showTool(path){
     frame.hidden=false;
     frame.contentWindow.scrollTo(0,positions.get(path)||0);
     frame.contentWindow.dispatchEvent(new Event('gomusic-show'));
+    if(path==='/library/edit' && editId){
+      const row=frame.contentDocument.querySelector(`.edit-row[data-id="${editId}"]`);
+      row?.scrollIntoView({block:'center'});
+      row?.querySelector('.use-title,input[name="title"]')?.focus({preventScroll:true});
+      editId=null;
+    }
   }
   if(existing?.dataset.ready)return display(existing);
   document.querySelector('#tool-title').textContent=title;
@@ -57,7 +63,7 @@ function showTool(path){
   toolLayer.append(frame);
 }
 
-function openTools(path,push=true){
+function openTools(path,push=true,trackId){
   const link=toolNav.querySelector('a[href="'+path+'"]');
   if(!link||link.hidden)return;
   const player=document.querySelector('#player-view'), panel=document.querySelector('#history-view');
@@ -69,6 +75,7 @@ function openTools(path,push=true){
     previous.contentWindow.dispatchEvent(new Event('gomusic-hide'));
     previous.hidden=true;
   }
+  editId=Number(trackId);
   activePath=path;
   if(typeof socket!=='undefined'&&socket.connected)socket.emit('playback_section',path);
   if(push&&location.pathname!==path)history.pushState({tool:path},'',path);
@@ -94,7 +101,7 @@ document.addEventListener('click',event=>{
   const link=event.target.closest('aside nav a,[data-tool-path],#history-back');
   if(!link||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
-  openTools(link.dataset.toolPath||'/');
+  openTools(link.dataset.toolPath||'/',true,link.dataset.editId);
 });
 addEventListener('message',event=>{
   if(event.origin!==location.origin)return;

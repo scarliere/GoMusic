@@ -772,11 +772,18 @@ def test_duration_pill_persists_and_does_not_block_cover(room, mode):
     ("Remembering Sunday (feat. Lindsey Stirling & Lisa Gaskarth) (Other's Version)", False),
     ("Remembering Sunday (Live)", False),
 ])
-def test_feature_credit_before_recording_version(candidate, eligible):
+@pytest.mark.parametrize("title,query", [
+    ("Remembering Sunday feat. Lindsey Stirling & Lisa Gaskarth (ATL\u2019s Version)",
+     "Remembering Sunday (ATL\u2019s Version)"),
+    ("Remembering Sunday (feat. Lindsey Stirling & Lisa Gaskarth) - ATL's Version",
+     "Remembering Sunday (ATL's Version)"),
+    ("Remembering Sunday (feat. Lindsey Stirling & Lisa Gaskarth) \u2014 ATL\u2019s Version",
+     "Remembering Sunday (ATL\u2019s Version)"),
+])
+def test_feature_credit_before_recording_version(candidate, eligible, title, query):
     from gomusic.core.library.artwork import search_terms, song_mismatch
-    track = dict(title="Remembering Sunday feat. Lindsey Stirling & Lisa Gaskarth (ATL\u2019s Version)",
-                 artist="All Time Low", duration=256.8)
-    assert search_terms(track, False) == ("Remembering Sunday (ATL\u2019s Version)", "All Time Low")
+    track = dict(title=title, artist="All Time Low", duration=256.8)
+    assert search_terms(track, False) == (query, "All Time Low")
     assert (song_mismatch(track, candidate, track["artist"]) is None) == eligible
     original = dict(track, title="Remembering Sunday")
     assert song_mismatch(original, track["title"], track["artist"]) == "recording version mismatch"

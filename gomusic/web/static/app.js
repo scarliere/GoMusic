@@ -190,18 +190,37 @@ setInterval(()=>{
   if(prayerStatus.active!==false)$('#prayer-countdown').textContent=prayerCountdown();
   window.renderDisplay?.();
 },1000);
-let prayerRevision=0;
+let prayerRevision=0,prayerTimer;
+function receivePrayerStatus(status){
+  applyPrayerStatus(status);
+  if(prayerTimer!==undefined)clearTimeout(prayerTimer);
+  prayerTimer=undefined;
+  if(!status.active)return;
+  // Use the room clock so a guest's timezone cannot shift the next refresh.
+  const now=Date.parse(status.server_now);
+  if(!Number.isFinite(now))return;
+  const midnight=Date.parse(status.server_now.replace(/T[\d:.]+/,'T00:00:00'))+86400000;
+  const next=status.next?.at ? Date.parse(status.next.at) : midnight;
+  if(!Number.isFinite(next) || !Number.isFinite(midnight))return;
+  const delay=Math.max(1000,Math.min(next,midnight)-now+1000);
+  prayerTimer=setTimeout(()=>refreshPrayerStatus().catch(()=>{}),delay);
+}
 async function refreshPrayerStatus(){
   const revision=++prayerRevision;
-  const status=await api('/api/prayer-status');
-  if(revision===prayerRevision)applyPrayerStatus(status);
+  try{
+    const status=await api('/api/prayer-status');
+    if(revision===prayerRevision)receivePrayerStatus(status);
+  }catch(error){
+    if(revision===prayerRevision && prayerStatus.active!==false && socket.connected){
+      if(prayerTimer!==undefined)clearTimeout(prayerTimer);
+      prayerTimer=setTimeout(()=>refreshPrayerStatus().catch(()=>{}),60000);
+    }
+    throw error;
+  }
 }
-setInterval(()=>{
-  if(prayerStatus.active!==false)refreshPrayerStatus().catch(()=>{});
-},30000);
 socket.on('prayer_status',status=>{
   prayerRevision++;
-  applyPrayerStatus(status);
+  receivePrayerStatus(status);
   if(!status.locked){
     if(pendingOwnership?.state&&elected)joinPlayback();
     else maybeStartQueue();

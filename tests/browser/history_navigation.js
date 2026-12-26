@@ -14,7 +14,7 @@ const document={
   addEventListener:noop
 };
 const nav=document.querySelector('aside nav');
-const links=['/','/history','/add','/playlists'].map(path=>({
+const links=['/','/history','/add','/playlists','/library/edit'].map(path=>({
   path,classList:{toggle:noop},scrollIntoView:noop,setAttribute:noop,removeAttribute:noop
 }));
 nav.querySelector=selector=>links.find(link=>selector.includes('"'+link.path+'"'));
@@ -100,5 +100,15 @@ async function check(){
   ctx.closeTools();
   assert.equal(panel.hidden,true);
   assert.equal(elements['#player-view'].hidden,false);
+  ctx.openTools('/library/edit',true,'33');
+  let focused;
+  frames[3].contentDocument.querySelector=selector=>({
+    scrollIntoView:noop,querySelector:()=>({focus(){focused=selector}})
+  });
+  frames[3].onload();
+  assert.equal(focused,'.edit-row[data-id="33"]');
+  ctx.openTools('/library/edit',true,'12');
+  assert.equal(focused,'.edit-row[data-id="12"]');
+  assert.equal(audio.paused,false);
 }
 check().catch(error=>{console.error(error);process.exitCode=1});

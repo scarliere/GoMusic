@@ -2,6 +2,16 @@
 
 All notable GoMusic changes are recorded here. Versions follow [GoMusic's `X.Y.Z` policy](VERSIONING.md).
 
+## [0.21.0] - 2026-12-26
+
+- Review suggested song titles from the song list. Use suggestion fills the Fix Metadata draft. Save applies the change.
+- Match dash-separated recording versions in artwork and lyric searches while preserving featured artists.
+- Replace 30-second prayer polling with room events and scheduled refreshes.
+- Show download progress and verification, extraction and restart stages in Admin. The new bar appears on future updates started from 0.21.0.
+- Backward compatible with 0.20.0. No database migration. Back up the stopped room before upgrading, then restart and verify Admin, playback and metadata. Roll back by restoring the previous program and matching room backup.
+- In Admin > GoMusic updates, choose Stable for signed Windows Portable with adjacent Data or a compatible installed package in a dedicated virtual environment on Windows, macOS or Linux. The application-only ZIP requires compatible dependencies, a trusted key and restart support.
+- Manual upgrades remain available. Windows Setup and fallback data layouts lack the portable swap layout. Rerun Setup or extract the full portable ZIP and retain the original room path. Source checkouts, unsigned older builds and environments without compatible dependencies or restart support require a manual install from the versioned source archive. Follow the platform install guide and reuse the existing data directory.
+
 ## [0.20.0] - 2026-12-26
 
 - Match artwork and lyrics to the correct recording when featured credits precede a version label.

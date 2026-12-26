@@ -23,6 +23,7 @@ def test_release_checks(tmp_path):
     headers = {"X-GoMusic-CSRF": "test"}
     assert host.get(url, environ_base={"REMOTE_ADDR": "192.168.0.5"}).status_code == 403
     assert host.get(url).json["channel"] == "stable"
+    assert host.get(url).json["progress"] is None
     assert host.post(url, json={}).status_code == 403
     assert host.post(url, json={"channel": "dev"}, headers=headers).status_code == 400
     with patch("gomusic.updates.requests.get") as get:
@@ -43,6 +44,33 @@ def test_release_checks(tmp_path):
     assert updates.version_key("2.0.0") > updates.version_key("2.0.0-beta.10")
 
 
+def test_install_progress_during_request_and_cleanup(tmp_path, monkeypatch):
+    monkeypatch.setattr(updates, "__file__", str(tmp_path / "site-packages/gomusic/updates.py"))
+    monkeypatch.setattr(updates.sys, "base_prefix", "fixture")
+    app, _ = create_app(tmp_path, testing=True, host="127.0.0.1", port=5556)
+    app.config["ALLOW_RESTART"] = True
+    host, observer = app.test_client(), app.test_client()
+    for client in (host, observer):
+        with client.session_transaction() as session:
+            session.update(admin_authenticated=True, admin_csrf="test")
+    headers = {"X-GoMusic-CSRF": "test"}
+    url = "/api/admin/updates"
+    with patch.object(updates, "latest", return_value=dict(version="9.0.0", compatible=True)):
+        assert host.post(url, headers=headers, json={"channel":"stable"}).json["enabled"]
+    snapshots = []
+
+    def stage(*args, progress, **kwargs):
+        progress("Downloading update", 32, 64)
+        snapshots.append(observer.get(url).json["progress"])
+        raise ValueError("bad signature")
+
+    with patch.object(updates, "stage_update", stage):
+        result = host.post(url+"/install", headers=headers, json={"version":"9.0.0", "interrupt":True})
+    assert result.status_code == 502
+    assert snapshots == [dict(stage="Downloading update", received=32, total=64)]
+    assert observer.get(url).json["progress"] is None
+
+
 @pytest.mark.parametrize("portable", [True, False])
 def test_verify_and_stage(tmp_path, monkeypatch, portable):
     package = tmp_path / "gomusic"
@@ -61,6 +89,7 @@ def test_verify_and_stage(tmp_path, monkeypatch, portable):
             for file in (*worker.PORTABLE_FILES[1:], "Runtime/python.exe", "Runtime/portable.py"):
                 z.writestr("GoMusic/" + file, "fixture")
         z.writestr(app, '__version__ = "1.0.0"')
+        z.writestr(app.replace("__init__.py", "fixture.bin"), bytes(70000))
     checksum = f"{hashlib.sha256(blob.getvalue()).hexdigest()}  {name}\n".encode()
     sig = eddsa.new(key, "rfc8032").sign(checksum)
     files = {name: blob.getvalue(), name+".sha256": checksum, name+".sig": sig}
@@ -68,11 +97,19 @@ def test_verify_and_stage(tmp_path, monkeypatch, portable):
     def download(url, **kwargs):
         response = requests.Response()
         response.status_code = 200
-        response.raw = BytesIO(files[url.split("/")[-1]])
+        data = files[url.split("/")[-1]]
+        response.raw = BytesIO(data)
+        if portable:
+            response.headers["Content-Length"] = str(len(data))
         return response
 
     monkeypatch.setattr(requests, "get", download)
-    path = worker.stage_update(updates.RELEASES, "1.0.0", package, room, portable=portable)
+    events = []
+    path = worker.stage_update(updates.RELEASES, "1.0.0", package, room, portable=portable,
+                               progress=lambda *event: events.append(event))
+    total = len(files[name]) if portable else 0
+    assert events[:3] == [("Downloading update", received, total) for received in (0, 65536, len(files[name]))]
+    assert events[3:] == [("Verifying update",), ("Extracting update",), ("Preparing restart",)]
     assert (path.parent / "candidate" / app.split("/", 1)[1]).exists()
     files[name+".sig"] = bytes(64)
     with pytest.raises(ValueError):

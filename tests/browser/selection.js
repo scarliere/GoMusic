@@ -24,7 +24,11 @@ async function check() {
   assert.ok(context.trackRow({...song,album:'  '}).includes('<small>Artist · 216</small>'));
   assert.ok(context.trackRow({...song,album:'Homesick'}).includes('<small>Artist · Homesick · 216</small>'));
   assert.match(context.trackRow({...song,catalog_duration:229}),/Duration mismatch \(catalog 229\)/);
+  const suggested={...song,suggested_title:'<unsafe>'};
+  assert.match(context.trackRow(suggested),/data-tool-path="\/library\/edit" data-edit-id="5">Title suggestion/);
+  assert.doesNotMatch(context.trackRow(suggested),/<unsafe>/);
   $('#select-songs').onclick();
+  assert.doesNotMatch(context.trackRow(suggested),/Title suggestion/);
   const pick = (value, checked) => $('#tracks').onchange({target: {type: 'checkbox', value, checked}});
   pick('4', true);
   pick('2', true);

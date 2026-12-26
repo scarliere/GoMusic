@@ -51,7 +51,8 @@ def failure(exc):
 FEATURE = re.compile(r"(?i)\s+(?:[\[(]\s*)?(?:ft|feat|featuring)\.?\s+([^()\[\]]+?)[)\]]?\s*$")
 ALBUM_VERSION = re.compile(r"(?i)\s+(?:[\[(]album version[)\]]|[-\u2013\u2014]\s*album version)\s*$")
 RECORDING_VERSION = re.compile(
-    r"(?i)\s+[\[(](?:(?P<owner>[^()\[\]]+)['\u2019]s version|re[- ]?recorded)[)\]]\s*$"
+    r"(?i)\s+(?:(?P<bracket>[\[(])|[-\u2013\u2014]\s*)"
+    r"(?P<label>(?P<owner>[^()\[\]]+)['\u2019]s version|re[- ]?recorded)(?(bracket)[)\]])\s*$"
 )
 # These suffixes rank eligible catalog albums only. Never strip them from library tags.
 EDITION = re.compile(
@@ -80,11 +81,32 @@ def recording(title, artist):
     return FEATURE.sub("", title), FEATURE.sub("", artist), normalized(guest[1]) if guest else "", version
 
 
+def version_suffix(version):
+    return version[0] if version["bracket"] else f" ({version['label']})"
+
+
+def suggested_title(title):
+    version = RECORDING_VERSION.search(title)
+    if not version:
+        return None
+    if re.search(r"\s[-\u2013\u2014]\s", version["label"]):
+        return None
+    base = title[:version.start()]
+    feature = FEATURE.search(base)
+    if feature and not feature[0].lstrip().startswith(("(", "[")):
+        base = base[:feature.start()] + " (" + feature[0].strip() + ")"
+    suggestion = base + version_suffix(version)
+    if base.strip() and suggestion != title and len(suggestion) <= 300:
+        return suggestion
+
+
 def search_terms(track, by_album):
     if by_album:
         return track["album"], track.get("album_artist") or FEATURE.sub("", track["artist"])
     title, artist, _, version = recording(track["title"], track["artist"])
-    return title + (version[0] if version else ""), artist
+    if version:
+        title += version_suffix(version)
+    return title, artist
 
 
 def song_mismatch(track, name, credit):
